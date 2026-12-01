@@ -186,6 +186,21 @@ grid calculations within each run.
 
    result = fkpt2.compute(fnamePS="tests/fkpt/Input/pkl_z05.dat", numberThreads=4)
 
+macOS wheel architectures
+------------------------------
+
+The native archive, bundled commands and Cython extension use the same
+architecture flags selected by Python's build configuration. A ``universal2``
+build includes both ARM64 and Intel x86-64 code. An enabled external library,
+such as an OpenMP runtime or CLASS archive, must support the selected
+architectures too.
+
+The packaging checks inspect every bundled Mach-O binary against the wheel's
+advertised architectures and check each extension slice for unresolved
+fkPT2 symbols. Runtime smoke tests also exercise the installed API and commands
+on the test host; architecture inspection alone is not an execution test on
+every supported platform.
+
 Continue with :doc:`quickstart` and use :doc:`validation` to check the
 installation. For the Sphinx build and Read the Docs settings, see
 :doc:`publishing`.

@@ -62,11 +62,23 @@ class BuildNativeExtension(build_ext):
         workdir = Path(self.build_temp).resolve() / "fkpt2-native"
         library = workdir / "libfkpt2.a"
         platform_options = []
+        arch_flags = []
         if sys.platform == "darwin":
             target = (os.environ.get("MACOSX_DEPLOYMENT_TARGET")
                       or sysconfig.get_config_var("MACOSX_DEPLOYMENT_TARGET"))
             if target:
                 platform_options.append(f"MACOSX_DEPLOYMENT_TARGET={target}")
+            compiler = os.environ.get("CC") or sysconfig.get_config_var("CC") or "cc"
+            platform_options.append(f"CC={compiler}")
+            # setuptools may build both slices with a universal2 interpreter.
+            # Use its configured compiler flags, including ARCHFLAGS overrides,
+            # for the native archive and bundled commands as well.
+            compiler_flags = self.compiler.compiler_so
+            for i, flag in enumerate(compiler_flags):
+                if flag == "-arch":
+                    arch_flags.extend((flag, compiler_flags[i + 1]))
+            if arch_flags:
+                platform_options.append(f"FKPT2_ARCH_FLAGS={shlex.join(arch_flags)}")
         command = [
             *shlex.split(os.environ.get("MAKE", "make")),
             "-s", "--no-print-directory", *platform_options,
@@ -80,6 +92,17 @@ class BuildNativeExtension(build_ext):
         if proc.returncode != 0:
             print(proc.stdout)
             proc.check_returncode()
+
+        if sys.platform == "darwin" and arch_flags:
+            required = set(arch_flags[1::2])
+            for binary in (library, workdir / "fkpt2-exe", workdir / "fkpt2-emulate-exe"):
+                actual = set(subprocess.check_output(
+                    ["/usr/bin/lipo", "-archs", str(binary)], text=True).split())
+                if not required <= actual:
+                    raise RuntimeError(
+                        f"Native binary {binary.name} has architectures {sorted(actual)}, "
+                        f"but Python requires {sorted(required)}. Select a compiler and "
+                        "external libraries that support every requested architecture.")
 
         marker = "FKPT2_LINK_FLAGS="
         link_flags = next(line[len(marker):] for line in proc.stdout.splitlines()

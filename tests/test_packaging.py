@@ -28,6 +28,29 @@ import fkpt2_survey_data
 
 runtime = Path(fkpt2_cli.__file__).resolve().parent / "_runtime"
 assert not (runtime / "docs/reports").exists(), "Local reports must not ship in wheels"
+if sys.platform == "darwin":
+    from importlib.metadata import distribution
+    tags = distribution("fkpt2").read_text("WHEEL")
+    required_archs = set()
+    for line in tags.splitlines():
+        if line.startswith("Tag:"):
+            if "universal2" in line:
+                required_archs.update(("arm64", "x86_64"))
+            else:
+                required_archs.update(arch for arch in ("arm64", "x86_64") if line.endswith("_" + arch))
+    assert required_archs, tags
+    for binary in (Path(fkpt2.__file__), runtime / "bin/fkpt2", runtime / "bin/fkpt2-emulate"):
+        archs = set(subprocess.check_output(["/usr/bin/lipo", "-archs", str(binary)], text=True).split())
+        assert required_archs <= archs, (binary, tags, archs)
+    # An extension can contain both slices yet leave one solver slice unlinked:
+    # macOS permits undefined Python symbols, which also hid missing fkPT2 APIs.
+    for arch in required_archs:
+        undefined = subprocess.check_output(
+            ["/usr/bin/nm", "-arch", arch, "-u", fkpt2.__file__], text=True)
+        missing = [line for line in undefined.splitlines()
+                   if line.split() and line.split()[-1].startswith("_fkpt2_")]
+        assert not missing, (arch, missing)
+    print("macOS wheel architectures and linked solver symbols passed:", sorted(required_archs))
 assert {"LCDM", "HS", "DGP", "Symmetron", "SymmetronFull"} <= set(fkpt2.available_models())
 assert {"clpt", "gsm", "emulator"} <= set(fkpt2.available_addons())
 
