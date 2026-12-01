@@ -104,7 +104,7 @@ def diagnose(chains, names, *, rhat_limit=1.01, minimum_ess=1000):
         x = chains[:, :, i]
         result[name] = dict(rank_rhat=finite(az.rhat(x, method='rank')),
                             bulk_ess=finite(az.ess(x, method='bulk')),
-                            tail_ess=finite(az.ess(x, method='tail')),
+                            tail_ess=finite(az.ess(x, method='tail', prob=(.05, .95))),
                             mean_mcse=finite(az.mcse(x, method='mean')),
                             median_mcse=finite(az.mcse(x, method='median')),
                             q16_mcse=finite(az.mcse(x, method='quantile', prob=.16)),
@@ -113,14 +113,14 @@ def diagnose(chains, names, *, rhat_limit=1.01, minimum_ess=1000):
     passed = bool(chains.shape[0] >= 4 and valid and all(
         v['rank_rhat'] < rhat_limit and min(v['bulk_ess'], v['tail_ess']) >= minimum_ess
         for v in result.values()))
-    return dict(arviz_version=az.__version__, chains=chains.shape[0],
+    return dict(arviz_version=az.__version__, tail_probabilities=[.05, .95], chains=chains.shape[0],
                 retained_iterations_per_chain=chains.shape[1], parameters=result,
                 maximum_rank_rhat=max((v['rank_rhat'] for v in result.values() if v['rank_rhat'] is not None), default=None),
                 minimum_bulk_ess=min((v['bulk_ess'] for v in result.values() if v['bulk_ess'] is not None), default=None),
                 minimum_tail_ess=min((v['tail_ess'] for v in result.values() if v['tail_ess'] is not None), default=None),
                 diagnostics_passed=passed, criteria=dict(chains=4, rank_rhat_less_than=rhat_limit,
                                                        bulk_and_tail_ess_at_least=minimum_ess),
-                definition='ArviZ rank-normalized split R-hat including folded check; bulk/tail ESS. Integer rejection multiplicities restored. Equal-length chronological tails after row-based burn-in.',
+                definition='ArviZ rank-normalized split R-hat including folded check; bulk ESS and minimum quantile ESS at the 5th/95th percentiles. Integer rejection multiplicities restored. Equal-length chronological tails after row-based burn-in.',
                 sources=['https://python.arviz.org/en/v0.22.0/api/generated/arviz.rhat.html',
                          'https://python.arviz.org/en/v0.22.0/api/generated/arviz.ess.html'])
 

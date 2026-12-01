@@ -345,6 +345,8 @@ information gain or prior sensitivity.
 
 These diagnostic definitions use [ArviZ rank R-hat](https://python.arviz.org/en/v0.22.0/api/generated/arviz.rhat.html)
 and [bulk/tail ESS](https://python.arviz.org/en/v0.22.0/api/generated/arviz.ess.html).
+Tail ESS is explicitly the minimum quantile ESS at probabilities 0.05 and
+0.95; these probabilities are recorded in each diagnostic result.
 The separate four-rank 40-step MPI integration test is under
 `work/symmetron_production_20261127/mpi-integration-check`; it is not a production
 posterior or a convergence result.

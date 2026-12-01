@@ -56,12 +56,19 @@ class ChainReaderTests(unittest.TestCase):
 @unittest.skipUnless(HAS_ARVIZ, 'Optional ArviZ dependency unavailable')
 class DiagnosticTests(unittest.TestCase):
     def test_independent_chains_pass_and_separated_modes_fail(self):
+        import arviz as az
         rng = np.random.default_rng(2897)
         chains = rng.normal(size=(4,6000,2))
         good = report.diagnose(chains, ['first','second'])
         self.assertTrue(good['diagnostics_passed'])
         self.assertLess(good['maximum_rank_rhat'],1.01)
         self.assertGreater(good['minimum_bulk_ess'],1000)
+        self.assertEqual(good['tail_probabilities'], [.05, .95])
+        # Tail ESS is the worse of the two specified quantile estimates,
+        # independent of changing defaults in ArviZ's array interface.
+        quantile_ess = [float(np.asarray(az.ess(chains[:, :, 0], method='quantile', prob=p)))
+                        for p in (.05, .95)]
+        self.assertAlmostEqual(good['parameters']['first']['tail_ess'], min(quantile_ess))
         chains[:,:,0] += np.arange(4)[:,None]*2
         bad = report.diagnose(chains,['first','second'])
         self.assertFalse(bad['diagnostics_passed'])
