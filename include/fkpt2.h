@@ -27,7 +27,7 @@ typedef enum {
 
 typedef struct {
     double z;
-    double sigma8;
+    double sigma8; /* Top-hat RMS, R=8 Mpc/h, over the full prepared linear spectrum. */
     double f0;
     double growth;
 } fkpt2_summary;

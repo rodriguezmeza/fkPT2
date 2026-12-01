@@ -239,3 +239,24 @@ Run ``make test-class`` to compare the CLASS workflows and check the
 multipoles in both linked and CLASS-disabled builds. The suite uses the
 CLASS archive, the standalone executable, and ``classy``. Set ``CLASS_DIR``,
 ``CLASS_BIN``, and ``CLASSY_PATH`` to use custom installations.
+
+
+Match the CLASS source and Python provider
+------------------------------------------
+
+The linked archive, standalone executable and ``classy`` provider must use
+the same upstream revision for cross-interface precision tests. An installed
+``classy==3.3.4.0`` is not interchangeable with a locally built CLASS v3.4.3
+archive merely because both are named CLASS. Build the Python provider from
+the selected source revision, and record its version and binary hash.
+On macOS also select ``CLASS_CXX`` to match the archive's C++ runtime
+(``g++-15`` for a GCC-built archive, or the matching Clang for libc++).
+Do not loosen numerical tolerances to hide a source-version mismatch.
+
+The 1 December 2026 local macOS audit also found a reproducible bus error
+in CLASS's C++ ``std::call_once`` worker path when a GCC 15.2-built v3.4.3
+archive was embedded in Python. Rebuilding that same CLASS source with
+Clang and selecting ``CLASS_CXX=clang++`` passed the linked Python
+multipoles comparison. Matching versions and runtimes is necessary; test
+the embedded build explicitly on the destination platform and preserve
+the compiler versions and failure evidence in the analysis record.

@@ -1,8 +1,12 @@
 include Makefile Makefile_settings Makefile_machine LICENSE
-include CITATION.cff
-recursive-include python *.pyx *.pxd *.py
+recursive-include python *.pyx *.pxd *.pxi *.py
+prune python/fkpt2_cli/_runtime
+include tests/test_packaging.py
+include tests/test_installed_wheel.py
+include scripts/prepare_wheel_source.py scripts/check_wheel_matrix.py
+include .github/cibuildwheel.toml
 include scripts/run_fkpt2_class.sh scripts/run_fkpt2_class.py scripts/class_lcdm.ini scripts/class_folps_nu.ini scripts/class_fkpt2.ini
-include scripts/ia_tutor.py tests/test_ia_tutor.py docs/ia_tutor.rst
+include scripts/ai_tutor.py tests/test_ai_tutor.py docs/ai_tutor.rst
 recursive-include tutor *.md
 recursive-include addons *README* *Readme*
 include python/Readme.txt docs/Readme.txt
@@ -37,4 +41,34 @@ include tests/test_class_selection.py
 include tests/run_class_multipoles_both.py
 recursive-include tests/fixtures/folps_nu *.dat
 include docs/fkpt2-folps-nu.rst
+include docs/fkpt2-symmetron.rst tests/test_symmetron.py
+include docs/fkpt2-symmetron-full.rst tests/test_symmetron_full.py
+recursive-include tests/fixtures/symmetron *.c
 recursive-include tests/fixtures/gsm *.json
+include tests/test_emulator.py
+include docs/fkpt2-emulator.md
+include tests/test_emulator_mcmc_example.py
+include tests/test_mcmc_saved.py
+include tests/test_hmc.py
+include tests/test_observation_operator.py
+include tests/test_survey_data.py
+recursive-include examples/gsm_emulator_mcmc *.py *.json
+recursive-include examples/symmetron_emulator_mcmc *.py *.json *.md
+recursive-include tests/fixtures/emulator *.c *.json
+recursive-include hpc/perlmutter *.py *.sh *.sbatch *.json *.txt *.md
+include tests/test_perlmutter.py
+include tests/test_symmetron_mcmc.py
+include tests/test_symmetron_report.py
+include tests/test_symmetron_delayed.py
+include tests/test_symmetron_basis.py
+
+include CITATION.cff CITATION.bib THIRD_PARTY_NOTICES.md
+recursive-include tests *.py
+
+include scripts/audit_numerics.py scripts/run_analysis_checks.py scripts/build_audit_reports.py
+recursive-include examples *.py
+
+
+include scripts/package_audit_evidence.py
+prune docs/reports
+prune output

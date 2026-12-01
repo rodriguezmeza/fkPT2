@@ -1,13 +1,17 @@
 fkPT2 documentation
 ===================
 
-fkPT2 predicts one-loop redshift-space power spectrum multipoles and
-configuration-space correlations from a linear spectrum.
+Start at `index.rst <index.rst>`_ for the full Sphinx manual.
+Build with Python 3.11+ and ``python -m pip install -r docs/requirements.txt``,
+then ``make -C docs html``. The root ``.readthedocs.yaml`` builds this same
+manual with warnings treated as errors.
 
-* `Start with the fkPT2 manual <index.rst>`_ or the `quickstart <quickstart.rst>`_.
-* `Build the CLI or Cython extension <installation.rst>`_.
-* `Generate spectra with CLASS <class_workflow.rst>`_.
-* `Build and publish the Sphinx manual <publishing.rst>`_.
+* `Public validation and release readiness <release_readiness.rst>`_
+* `Internal power spectrum assessment <internal_power.rst>`_
+* `OpenMP behavior <openmp.rst>`_ and `inference <inference.rst>`_
+* `Reproducible numerical and analysis checks <validation.rst>`_
+* `Method-specific citations <references.rst>`_: fkPT for fkPT, MGPT for
+  MGPT-derived addons, both when used together.
 
-See the `project README <../README.md>`_ for the build commands, regression
-tests, and citation information.
+The manual describes source capabilities. PyPI and stable documentation are
+separate versioned snapshots. See the root README for installation and tests.

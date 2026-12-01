@@ -1,10 +1,10 @@
-Local IA tutor
+Local AI tutor
 ==============
 
 Start an interactive conversation from a source checkout::
 
    make all
-   ./fkpt2 options=IA-tutor
+   ./fkpt2 options=AI-tutor
 
 The launcher follows the standalone tutor pattern used in cTreeBalls. It
 starts Python before parameter parsing or solver initialization. A linear
@@ -14,14 +14,21 @@ and its offline mode use only Python's standard library.
 
 Single questions and machine-readable answers::
 
-   ./fkpt2 options=IA-tutor --ask "How do I compute GSM multipoles in Python?"
-   ./fkpt2 options=IA-tutor --ask "What are clpt_b1 and b1?" --json
-   ./fkpt2 options=IA-tutor --list-sources --json
-   python3 scripts/ia_tutor.py --ask "How do I add a gravity model?"
+   ./fkpt2 options=AI-tutor --ask "How do I compute GSM multipoles in Python?"
+   ./fkpt2 options=AI-tutor --ask "What are clpt_b1 and b1?" --json
+   ./fkpt2 options=AI-tutor --list-sources --json
+   python3 scripts/ai_tutor.py --ask "How do I add a gravity model?"
 
-``make ia-tutor`` starts the Python tutor without building the solver.
+``make ai-tutor`` starts the Python tutor without building the solver.
 ``--help`` lists the tutor arguments. Do not combine tutor mode with solver
 parameters, other native ``options``, or a multi-process MPI/Slurm launch.
+
+After ``python -m pip install .``, use ``fkpt2 options=AI-tutor`` from any
+directory. The installation carries the documentation and uses the installing
+environment's Python. Private chats and PDF caches are stored under
+``$XDG_STATE_HOME/fkpt2/tutor`` (default ``~/.local/state/fkpt2/tutor``),
+outside the installed package. Set ``FKPT2_TUTOR_STATE_DIR`` to override this
+location. Source-checkout launches continue to use ``.fkpt2-tutor`` by default.
 
 Local Ollama and free Qwen3.5
 -----------------------------
@@ -35,12 +42,12 @@ already serving it::
 
 In another terminal::
 
-   ./fkpt2 options=IA-tutor
-   ./fkpt2 options=IA-tutor --ask "Explain GSM and show Python code for its multipoles"
+   ./fkpt2 options=AI-tutor
+   ./fkpt2 options=AI-tutor --ask "Explain GSM and show Python code for its multipoles"
 
 Switch Ollama off for a launch with ``--backend offline``::
 
-   ./fkpt2 options=IA-tutor --backend offline
+   ./fkpt2 options=AI-tutor --backend offline
 
 During a conversation, ``/backend offline`` disables model calls and
 ``/backend ollama`` enables them again. To keep Ollama off across launches,
@@ -111,9 +118,9 @@ the Git-ignored ``.fkpt2-tutor`` directory and are excluded from source packages
 Only the reviewed project summary under ``tutor/notes`` is distributed.
 Import more conversations as needed::
 
-   ./fkpt2 options=IA-tutor --import-chat /path/to/conversations.json
-   ./fkpt2 options=IA-tutor --import-chat /path/to/fkpt2-discussion.md
-   ./fkpt2 options=IA-tutor --chat-dir /path/to/other-local-chats
+   ./fkpt2 options=AI-tutor --import-chat /path/to/conversations.json
+   ./fkpt2 options=AI-tutor --import-chat /path/to/fkpt2-discussion.md
+   ./fkpt2 options=AI-tutor --chat-dir /path/to/other-local-chats
 
 JSON supports ChatGPT ``conversations.json`` mappings, message arrays with
 ``role`` and ``content``, and the tutor's own snapshots. Imports normalize
@@ -161,7 +168,32 @@ Environment defaults, overridden by command-line values:
 
 The native launcher locates resources beside its executable, in ancestor
 directories, or at the compiled source path. Set ``FKPT2_TUTOR_ROOT`` when
-moving a binary away from its checkout. A binary or Python wheel alone does
-not contain the documentation corpus; use a source checkout or source archive.
-``make test-ia-tutor`` verifies retrieval, chat imports, native launch behavior,
+moving an isolated native binary away from its checkout. Python wheels bundle
+their release documentation; reinstall the development checkout to refresh
+that corpus after source-documentation changes.
+``make test-ai-tutor`` verifies retrieval, chat imports, native launch behavior,
 and the Ollama protocol using a mock local response without downloading a model.
+
+Audit, internal spectrum and citation questions
+-----------------------------------------------
+
+The tutor indexes the current architecture, internal-power assessment,
+OpenMP behavior and inference contract. Local report sources, if present
+under ``docs/reports``, are also indexed; they are excluded from public
+source and package resources.
+It also indexes ``CITATION.cff``, ``CITATION.bib`` and the third-party inventory.
+Hidden environments and caches are excluded from recursive source discovery.
+Citation questions prioritize the method-selection policy: cite fkPT for
+fkPT calculations, MGPT for MGPT-derived addons, and both when used together.
+The model prompt preserves that distinction and does not present the internal
+spectrum pipeline as a standalone Boltzmann or transfer-function generator.
+
+.. code-block:: bash
+
+   fkpt2 options=AI-tutor --backend offline --no-chats --ask "Which papers should I cite for MGPT addons?"
+   fkpt2 options=AI-tutor --backend offline --no-chats --ask "Is the internal power spectrum sufficient?"
+   fkpt2 options=AI-tutor --backend offline --no-chats --ask "How does OpenMP interact with MCMC?"
+
+``--no-chats`` excludes historical notes and personal imports. Audit report
+sources describe a dated checkout; they are not claims that every future
+release or every scientific regime has passed the same checks.

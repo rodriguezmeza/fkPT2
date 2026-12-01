@@ -1,5 +1,9 @@
 .DS_Store
 __pycache__/
+.venv/
+.venv-release/
+.venv-perlmutter/
+fkpt2-*.log
 *.py[cod]
 *.egg-info/
 *.o
@@ -15,12 +19,17 @@ __pycache__/
 /.fkpt2-tutor/
 /build/
 /dist/
+/wheelhouse/
+/wheel-source/
+/incoming/
 /docs/_build/
 /work/
 /references/
 /Output*/
 /fkpt2
+/fkpt2-emulate
 /libfkpt2.a
+/python/fkpt2_cli/_runtime/
 /addons/images/
 /addons/gsl/gsl.tar.gz
 /addons/gsl/**/Makefile
@@ -34,3 +43,8 @@ __pycache__/
 /tests/fkpt/Input/*
 !/tests/fkpt/Input/pkl_z05.dat
 !/tests/fkpt/Input/pklin_F5z045.dat
+
+# Local review artifacts and previews are not public source.
+/output/
+/docs/reports/
+/tmp/pdfs/

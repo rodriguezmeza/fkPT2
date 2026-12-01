@@ -14,6 +14,9 @@ MAIN = main.o
 CORE = globals.o workspace.o api.o addons.o results.o fkpt2_io.o startrun.o \
        parameters.o models.o model_lcdm.o fkpt2_diffeqs.o \
        kfunctions.o rsd.o fkpt2.o fkpt2utils.o
+ifeq ($(filter fkpt2_emulator_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+CORE += emulator_disabled.o
+endif
 ADDON_OBJECTS = $(notdir $(FKPT2_ADDON_SOURCES:.c=.o))
 LIB_OBJECTS = $(CORE) $(ADDON_OBJECTS) $(EXTERNAL) $(EXTERNALCXX)
 LIB_FILES = $(addprefix $(WRKDIR)/,$(LIB_OBJECTS))
@@ -24,6 +27,15 @@ FKPT2_PYTHON_LINK_FLAGS = $(OMP_PYTHON_LINK) $(FKPT2_LINK_LIBS)
 
 .PHONY: all $(EXEC) lib$(EXEC).a
 all: $(EXEC) lib$(EXEC).a
+
+.PHONY: fkpt2-emulate
+fkpt2-emulate: $(WRKDIR)/fkpt2-emulate-exe
+
+fkpt2-emulate:
+	@cmp -s "$<" "$@" || cp "$<" "$@"
+
+$(WRKDIR)/fkpt2-emulate-exe: $(WRKDIR)/emulate.o $(FKPT2_LIBRARY)
+	$(CC) $(OPTFLAG) -o "$@" "$<" "$(FKPT2_LIBRARY)" $(FKPT2_LINK_FLAGS)
 
 # Publish complete binaries so longer calculations can run during a rebuild.
 $(EXEC) lib$(EXEC).a:
@@ -59,8 +71,8 @@ $(WRKDIR)/fkpt2_addons.inc: $(WRKDIR)/.config $(MAKEFILE_LIST)
 fkpt2py:
 	+$(PYTHON) setup.py build_ext --inplace
 
-# Used by setup.py to build a PIC archive and obtain the native link flags.
-python-build-env: $(FKPT2_LIBRARY)
+# Used by pip and in-place builds to obtain the library, commands and link flags.
+python-build-env: $(FKPT2_LIBRARY) $(WRKDIR)/fkpt2-exe $(WRKDIR)/fkpt2-emulate-exe
 	@printf '%s\n' $(call shell_quote,FKPT2_LINK_FLAGS=$(FKPT2_PYTHON_LINK_FLAGS))
 
 # Compare all four output tables against the supplied fkPT snapshot.
@@ -68,16 +80,20 @@ FKPT_REFERENCE ?= ../xother_files/fkpt_github/fkpt_2026-10-23
 FKPT_REFERENCE_CC ?= $(CC)
 TEST_PYTHON ?= $(PYTHON)
 
-.PHONY: ia-tutor test-ia-tutor
-ia-tutor:
-	$(PYTHON) scripts/ia_tutor.py
+.PHONY: ai-tutor test-ai-tutor
+ai-tutor:
+	$(PYTHON) scripts/ai_tutor.py
 
-test-ia-tutor: $(EXEC)
-	$(TEST_PYTHON) tests/test_ia_tutor.py --fkpt2 "$(EXEC)"
+test-ai-tutor: $(EXEC)
+	$(TEST_PYTHON) tests/test_ai_tutor.py --fkpt2 "$(EXEC)"
+
+.PHONY: test-packaging
+test-packaging:
+	$(TEST_PYTHON) tests/test_packaging.py
 
 # Set MGPT_REFERENCE to recheck the DGP and CLPT fixtures with MGPT.
 .PHONY: test test-default test-fkpt test-dgp test-clpt test-gsm test-folps-nu test-cython test-addons test-class-selection
-test test-default: test-fkpt test-dgp test-class-selection test-ia-tutor
+test test-default: test-fkpt test-dgp test-class-selection test-ai-tutor test-power-conventions
 ifneq ($(filter fkpt2_clpt_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
 test test-default: test-clpt
 endif
@@ -87,10 +103,36 @@ endif
 ifneq ($(filter fkpt2_folps_nu_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
 test test-default: test-folps-nu
 endif
+ifneq ($(filter fkpt2_symmetron_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+test test-default: test-symmetron
+endif
+
+.PHONY: test-symmetron
+$(WRKDIR)/symmetron-probe: tests/fixtures/symmetron/probe.c $(FKPT2_LIBRARY)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OPTFLAG) $(OMPFLAG) $(CCFLAG) $(INCLUDES) \
+		"$<" "$(FKPT2_LIBRARY)" $(FKPT2_LINK_FLAGS) -o "$@"
+
+test-symmetron: $(EXEC) $(WRKDIR)/symmetron-probe
+	$(TEST_PYTHON) tests/test_symmetron.py --fkpt2 "$(EXEC)" --probe "$(WRKDIR)/symmetron-probe"
+
+ifneq ($(filter fkpt2_symmetron_full_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+test test-default: test-symmetron-full
+endif
+.PHONY: test-symmetron-full
+$(WRKDIR)/symmetron-full-probe: tests/fixtures/symmetron/full_probe.c $(FKPT2_LIBRARY)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OPTFLAG) $(OMPFLAG) $(CCFLAG) $(INCLUDES) \
+		"$<" "$(FKPT2_LIBRARY)" $(FKPT2_LINK_FLAGS) -o "$@"
+
+test-symmetron-full: $(EXEC) $(WRKDIR)/symmetron-full-probe
+	$(TEST_PYTHON) tests/test_symmetron_full.py --fkpt2 "$(EXEC)" --probe "$(WRKDIR)/symmetron-full-probe"
 
 test-fkpt: $(EXEC)
 	$(TEST_PYTHON) tests/test_fkpt_regression.py --fkpt2 "$(EXEC)" \
 		--reference "$(FKPT_REFERENCE)" --cc "$(FKPT_REFERENCE_CC)"
+
+.PHONY: test-power-conventions
+test-power-conventions: $(EXEC)
+	$(TEST_PYTHON) tests/test_power_conventions.py --fkpt2 "$(EXEC)"
 
 test-dgp: $(EXEC)
 	$(TEST_PYTHON) tests/test_dgp_regression.py --fkpt2 "$(EXEC)" \
@@ -102,6 +144,49 @@ test-clpt: $(EXEC)
 
 test-gsm: $(EXEC)
 	$(TEST_PYTHON) tests/test_gsm_regression.py --fkpt2 "$(EXEC)"
+
+.PHONY: test-emulator
+test-emulator: lib$(EXEC).a fkpt2-emulate test-python-extension
+	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_emulator.py \
+		--executable "$(MDIR)/fkpt2-emulate" --cc "$(CC)"
+
+ifneq ($(filter fkpt2_emulator_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+test test-default: test-emulator-mcmc test-observation-operator test-survey-data
+test-cython: test-emulator test-emulator-mcmc test-observation-operator test-survey-data
+endif
+
+.PHONY: test-emulator-mcmc test-observation-operator example-gsm-emulator example-gsm-emulator-cosmology example-gsm-emulator-survey
+test-emulator-mcmc:
+	$(TEST_PYTHON) tests/test_emulator_mcmc_example.py
+	$(TEST_PYTHON) tests/test_mcmc_saved.py
+	$(TEST_PYTHON) tests/test_hmc.py
+
+test-observation-operator:
+	$(TEST_PYTHON) tests/test_observation_operator.py
+
+.PHONY: test-survey-data
+test-survey-data:
+	$(TEST_PYTHON) tests/test_survey_data.py
+
+.PHONY: test-perlmutter package-perlmutter
+test-perlmutter:
+	$(TEST_PYTHON) tests/test_perlmutter.py
+	$(TEST_PYTHON) tests/test_symmetron_mcmc.py
+	$(TEST_PYTHON) tests/test_symmetron_report.py
+	$(TEST_PYTHON) tests/test_symmetron_delayed.py
+	$(TEST_PYTHON) tests/test_symmetron_basis.py
+
+package-perlmutter:
+	$(PYTHON) hpc/perlmutter/package.py
+
+example-gsm-emulator: test-python-extension
+	$(TEST_PYTHON) examples/gsm_emulator_mcmc/run.py
+
+example-gsm-emulator-cosmology: test-python-extension
+	$(TEST_PYTHON) examples/gsm_emulator_mcmc/run.py --cosmology
+
+example-gsm-emulator-survey: test-python-extension
+	$(TEST_PYTHON) examples/gsm_emulator_mcmc/run.py --survey
 
 test-folps-nu: $(EXEC)
 	$(TEST_PYTHON) tests/test_folps_nu.py --fkpt2 "$(EXEC)" \
@@ -116,6 +201,7 @@ test-python-extension:
 
 test-cython: $(EXEC) test-python-extension
 	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_cython.py --fkpt2 "$(EXEC)"
+	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_power_conventions.py --fkpt2 "$(EXEC)" --python
 ifneq ($(filter fkpt2_clpt_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
 	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_clpt_cython.py --fkpt2 "$(EXEC)"
 endif
@@ -124,6 +210,12 @@ ifneq ($(filter fkpt2_gsm_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
 endif
 ifneq ($(filter fkpt2_folps_nu_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
 	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_folps_nu.py --fkpt2 "$(EXEC)" --python
+endif
+ifneq ($(filter fkpt2_symmetron_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_symmetron.py --fkpt2 "$(EXEC)" --python
+endif
+ifneq ($(filter fkpt2_symmetron_full_addon,$(FKPT2_ADDON_DESCRIPTORS)),)
+	PYTHONPATH="$(MDIR)/python" $(TEST_PYTHON) tests/test_symmetron_full.py --fkpt2 "$(EXEC)" --python
 endif
 
 .PHONY: test-openmp
@@ -233,5 +325,5 @@ test-addons:
 
 .PHONY: clean
 clean:
-	rm -rf build dist python/fkpt2.egg-info
-	$(RM) "$(EXEC)" "lib$(EXEC).a" python/fkpt2*.so python/fkpt2*.pyd
+	rm -rf build dist python/fkpt2.egg-info python/fkpt2_cli/_runtime
+	$(RM) "$(EXEC)" fkpt2-emulate "lib$(EXEC).a" python/fkpt2*.so python/fkpt2*.pyd

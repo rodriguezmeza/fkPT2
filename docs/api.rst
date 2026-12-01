@@ -60,6 +60,10 @@ Python
 Native library
 --------------
 
+The optional :doc:`fkpt2-emulator` exposes ``fkpt2.Emulator`` for resident
+neural-network inference and ``Emulator.likelihood`` for cached Gaussian
+likelihoods. Native callers use :download:`fkpt2_emulator.h <../include/fkpt2_emulator.h>`.
+
 Include :download:`fkpt2.h <../include/fkpt2.h>` and link ``libfkpt2.a``.
 For the default build, save the example as ``example.c`` and compile it
 from the source directory with

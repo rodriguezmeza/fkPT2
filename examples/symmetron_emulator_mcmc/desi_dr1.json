@@ -1,0 +1,20 @@
+{
+  "release": "DESI DR1 full-shape-bao-clustering v1.0",
+  "base_url": "https://data.desi.lbl.gov/public/dr1/vac/dr1/full-shape-bao-clustering/v1.0/data/likelihood/",
+  "documentation": "https://data.desi.lbl.gov/doc/releases/dr1/vac/full-shape-bao-clustering/",
+  "reader_source": "https://github.com/cosmodesi/desi-kp-cosmological-likelihoods/blob/main/dr1/cobaya/desi_fs_bao_all.py",
+  "fiducial_source": "https://github.com/cosmodesi/cosmoprimo/blob/main/cosmoprimo/data/abacus_cosmologies.csv",
+  "fiducial_class": {
+    "h": 0.6736, "omega_b": 0.02237, "omega_cdm": 0.12,
+    "N_ur": 2.0328, "N_ncdm": 1, "omega_ncdm": 0.0006442,
+    "T_ncdm": 0.71611, "T_cmb": 2.7255
+  },
+  "samples": {
+    "desi-bgs": {"tracer": "BGS_BRIGHT-21.5", "zrange": [0.1, 0.4], "zeff": 0.29536404346937617, "sha256": "db72d5fb076ad732c48a29032ee86c85f68faef14c4b0ee055f1ffad44ecf50d"},
+    "desi-lrg1": {"tracer": "LRG", "zrange": [0.4, 0.6], "zeff": 0.5096288678782911, "sha256": "9ee36802183942595ea54b09b61686dedb337a5655ec1003889843082aaa949b"},
+    "desi-lrg2": {"tracer": "LRG", "zrange": [0.6, 0.8], "zeff": 0.7057956472488681, "sha256": "a72c9f8019ce43e47c812cf645df723c84f960c4c17e40bef2869e4b5d0ab81b"},
+    "desi-lrg3": {"tracer": "LRG", "zrange": [0.8, 1.1], "zeff": 0.9185851971138159, "sha256": "b7b8b17e78a3a666bd34a5406cb311c4279a948826a39cbbe0393c7022e71caf"},
+    "desi-elg": {"tracer": "ELG_LOPnotqso", "zrange": [1.1, 1.6], "zeff": 1.3170658832980264, "sha256": "a4e942eac71e89192ee1028c78d9e5c6c69c54bf082068ef73fd06b1a047fe59"},
+    "desi-qso": {"tracer": "QSO", "zrange": [0.8, 2.1], "zeff": 1.4905017757527006, "sha256": "b4bca859502271d09ea900b4bed4228f43303097658a38b57ac345ed395b782f"}
+  }
+}

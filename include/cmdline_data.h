@@ -79,6 +79,8 @@ struct cmdline_data{
         int Nk_qFunctionsQuad;
     // CLPT correlation functions:
         bool clpt;
+        bool rsd_basis;
+        int variance_points;
         int clpt_Nk;
         real clpt_kmin;
         real clpt_kmax;

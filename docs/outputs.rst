@@ -47,6 +47,11 @@ The GSM mean velocity is in Mpc/h after dividing peculiar velocity by
 :math:`aH(a)`, and the central variances are in (Mpc/h)². See
 :doc:`fkpt2-clpt` and :doc:`fkpt2-gsm` for the relevant grids and options.
 
+``result.sigma8`` and the CLI ``sigma8(z=...)`` diagnostic integrate the
+prepared linear spectrum over its full wavenumber support with a spherical
+top-hat window of radius 8 Mpc/h. Earlier versions truncated this diagnostic
+at 1 h/Mpc. Neither value rescales the input power or the multipoles.
+
 Run records and filenames
 -------------------------
 

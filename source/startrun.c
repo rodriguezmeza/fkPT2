@@ -104,6 +104,14 @@ local int spectrum_path(struct cmdline_data *cmd, struct global_data *gd)
         return SUCCESS;
     }
 
+    /* Installed commands supply the data directory independently of the build. */
+    const char *data_dir = getenv("FKPT2_DATA_DIR");
+    if (strcmp(name, "pkl_z05.dat") == 0 && data_dir && *data_dir) {
+        if (format_checked(path, size, "bundled spectrum", "%s/%s", data_dir, name) != 0)
+            return invalid_parameter(cmd, "Bundled spectrum path is too long");
+        return SUCCESS;
+    }
+
 #ifdef __FKPT2DIR__
     if (strcmp(name, "pkl_z05.dat") == 0) {
         const char *bundled = __FKPT2DIR__ "/tests/fkpt/Input/pkl_z05.dat";
@@ -171,6 +179,7 @@ int fkpt2_validate_class_source(struct cmdline_data *cmd, const double *k)
 int fkpt2_prepare(struct cmdline_data *cmd, struct global_data *gd, int file_output,
                   const double *k, const double *pk, size_t size)
 {
+    gd->ode_scale_floor = NULL;
     if (cmd->class_parameters != NULL || *cmd->classIni) {
         if (fkpt2_validate_class_source(cmd, k) == FAILURE ||
             fkpt2_addon_spectrum("class", cmd, &k, &pk, &size) == FAILURE)
@@ -254,6 +263,9 @@ local int CheckParameters(struct cmdline_data *cmd, struct global_data *gd, int 
     if (cmd->nquadSteps < 3 || cmd->ngausslegpoints < 2 ||
         cmd->epsquad <= 0.0 || cmd->epsquad >= 0.1)
         return invalid_parameter(cmd, "Require nquadSteps >= 3, ngausslegpoints >= 2 and 0 < epsquad < 0.1");
+    if (cmd->variance_points < 0 || cmd->variance_points > 8192 ||
+        (cmd->variance_points > 0 && cmd->variance_points < 16))
+        return invalid_parameter(cmd, "variance_points must be 0 or between 16 and 8192");
     if (cmd->numthreads < 1 || cmd->verbose < 0 || cmd->verbose_log < 0)
         return invalid_parameter(cmd, "Require numberThreads >= 1 and nonnegative verbosity");
     if (cmd->rmin < 0.0 || cmd->rmax < cmd->rmin || cmd->Nr < 0)
@@ -600,7 +612,8 @@ local int PSLTable(struct cmdline_data *cmd, struct global_data *gd, int file_ou
     const int threads = gd->model->parallel_growth ? cmd->numthreads : 1;
     struct linear_growth_run run = {cmd, gd, 0.0};
     if (cmd->is_PS_input_LCDM) {
-        run.Dpkmin = DpFunction(cmd, gd, PSLCDMtab[0].k);
+        const real reference_k = (gd->model->lcdm_loop_kernels || gd->model->exact_zero_growth) ? 0.0 : PSLCDMtab[0].k;
+        run.Dpkmin = DpFunction(cmd, gd, reference_k);
         fprintf(gd->outlog, "Rescaling the LCDM input spectrum, Dpkmin=%g\n", run.Dpkmin);
         fkpt2_parallel_for(nPSLT, threads, rescale_spectrum_row, &run);
     }
@@ -612,7 +625,9 @@ local int PSLTable(struct cmdline_data *cmd, struct global_data *gd, int file_ou
     fkT2 = dvector(1, nPSLT);
     DplusT = dvector(1, nPSLT);
 
-    if (gd->model->growth_rate_ratio != NULL)
+    if (gd->model->lcdm_loop_kernels || gd->model->exact_zero_growth)
+        gd->f0 = f_growth(cmd, gd, 0.0);
+    else if (gd->model->growth_rate_ratio != NULL)
         gd->f0 = f_growth_LCDM(cmd, gd);
     fkpt2_parallel_for(nPSLT, threads, linear_growth_row, &run);
     for (int i = 1; i <= nPSLT; ++i) {
@@ -620,7 +635,7 @@ local int PSLTable(struct cmdline_data *cmd, struct global_data *gd, int file_ou
             !isfinite(fkT[i]) || !isfinite(DplusT[i]))
             return invalid_parameter(cmd, "Growth solver produced an invalid spectrum");
     }
-    if (gd->model->growth_rate_ratio == NULL)
+    if (gd->model->growth_rate_ratio == NULL && !gd->model->lcdm_loop_kernels && !gd->model->exact_zero_growth)
         gd->f0 = fkT[1];
     if (gd->f0 <= 0.0)
         return invalid_parameter(cmd, "Growth solver produced a nonpositive large-scale growth rate");
@@ -1134,7 +1149,7 @@ local int print_options(struct cmdline_data* cmd,
                     "use to print on screen Makefile settings");
     
     verb_print_zero(cmd->verbose, "\n- print-models: list compiled gravity models\n");
-    verb_print_zero(cmd->verbose, "\n- IA-tutor: standalone documentation tutor (fkpt2 options=IA-tutor --help)\n");
+    verb_print_zero(cmd->verbose, "\n- AI-tutor: standalone documentation tutor (fkpt2 options=AI-tutor --help)\n");
     verb_print_zero(cmd->verbose, "\n- no-stop: %s\n\t%s\n",
                     "use in combination with 'make-info'",
                     "useful to continue the computation.");

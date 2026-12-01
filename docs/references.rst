@@ -1,16 +1,30 @@
 Scientific references
 =====================
 
-If you use fkPT2 in your research, please cite the fkPT paper by Mario A.
-Rodriguez-Meza et al. (2024). Match additional references to the observable
-and gravity model used in your analysis.
+Citation policy: select the methods used
+----------------------------------------
 
-The fkPT2 v0.2.0 source archive is available on Zenodo.
-`Software DOI 10.5281/zenodo.24573150 <https://doi.org/10.5281/zenodo.24573150>`_.
-The earlier v0.1.0 archive remains available at
-`10.5281/zenodo.24561874 <https://doi.org/10.5281/zenodo.24561874>`_.
-The DOI for all versions is
-`10.5281/zenodo.24561873 <https://doi.org/10.5281/zenodo.24561873>`_.
+* **fkPT calculations:** cite Rodriguez-Meza et al. (2024),
+  JCAP 03 (2024) 049, DOI ``10.1088/1475-7516/2024/03/049``.
+* **MGPT-derived addons / CLPT:** cite Aviles, Rodriguez-Meza,
+  De-Santiago and Cervantes-Cota (2018), *Nonlinear evolution of initially
+  biased tracers in modified gravity*, JCAP 11 (2018) 013,
+  DOI ``10.1088/1475-7516/2018/11/013``. GSM uses this CLPT machinery;
+  add the streaming / velocity references below.
+* **Combined analyses:** cite both papers when both methods contribute.
+  A model-specific or emulator-method citation supplements these citations.
+
+``MGPT`` here names the source method and addon provenance; it is not a
+runtime ``model=MGPT`` option. Select the compiled gravity model and
+``clpt=true`` or ``gsm=true`` as appropriate.
+
+:download:`CITATION.cff <../CITATION.cff>` describes the software and lists
+method references without imposing one preferred paper on every workflow.
+:download:`BibTeX entries <../CITATION.bib>` include both required method papers.
+The `Zenodo DOI 10.5281/zenodo.24561874 <https://doi.org/10.5281/zenodo.24561874>`_
+identifies the archived fkPT2 v0.1.0 source. It does not identify the
+uncommitted development checkout reviewed on 1 December 2026. Record your
+commit and build settings with any subsequent analysis.
 
 Fourier-space power spectrum
 ----------------------------
@@ -26,6 +40,14 @@ Fourier-space power spectrum
   The cold dark matter plus baryon power spectra and the FOLPS-nu computation.
   `arXiv:2208.02791 <https://arxiv.org/abs/2208.02791>`_.
 
+Symmetron
+---------
+
+* Morales-Navarrete and Cervantes-Cota, *Fullshape power spectrum for the
+  Symmetron modified gravity model*. The linear force and fast fkPT
+  approximation implemented by the addon.
+  `arXiv:2506.09304v3 <https://arxiv.org/abs/2506.09304v3>`_.
+
 Lagrangian kernels and correlations
 -----------------------------------
 
@@ -40,6 +62,19 @@ Lagrangian kernels and correlations
 * Aviles (2018), *Renormalization of Lagrangian bias via spectral parameters*.
   `arXiv:1805.05304 <https://arxiv.org/abs/1805.05304>`_.
 
+Emulator and inference methods
+------------------------------
+
+* Ramirez et al. (2023), *Full Shape Cosmology Analysis from BOSS in
+  configuration space using Neural Network Acceleration*.
+  `arXiv:2310.17834 <https://arxiv.org/abs/2310.17834>`_.
+  The gated activation is a method reference, not a validation of newly trained weights.
+* Hoffman and Gelman (2014), *The No-U-Turn Sampler: Adaptively Setting Path
+  Lengths in Hamiltonian Monte Carlo*.
+  `JMLR 15, 1593-1623 <https://jmlr.org/papers/v15/hoffman14a.html>`_.
+* Lewis (2019), *GetDist: a Python package for analysing Monte Carlo samples*.
+  `arXiv:1910.13970 <https://arxiv.org/abs/1910.13970>`_.
+
 Gaussian streaming and EFT
 --------------------------
 
@@ -48,13 +83,15 @@ Gaussian streaming and EFT
 * Vlah, White, and Aviles (2015), *A Lagrangian effective field theory*.
   `arXiv:1506.05264 <https://arxiv.org/abs/1506.05264>`_.
 * Vlah, Castorina, and White (2016), *The Gaussian streaming model and
-  Convolution Lagrangian effective field theory*.
+  Lagrangian effective field theory*.
   `arXiv:1609.02908 <https://arxiv.org/abs/1609.02908>`_.
-* Valogiannis, Bean, and Aviles (2020), *Modeling the imprints of modified
-  gravity on anisotropic galaxy clustering*.
+* Valogiannis, Bean, and Aviles (2020), *An accurate perturbative approach to
+  redshift space clustering of biased tracers in modified gravity*.
   `arXiv:1909.05261 <https://arxiv.org/abs/1909.05261>`_.
 
 License
 -------
 
-fkPT2 is distributed under the :download:`MIT License <../LICENSE>`.
+The project-owned code is offered under the :download:`MIT License <../LICENSE>`.
+See the :download:`third-party provenance inventory <../THIRD_PARTY_NOTICES.md>`
+before redistributing bundled dependencies.

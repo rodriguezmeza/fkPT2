@@ -1,0 +1,28 @@
+{
+  "description": "Conditional full one-loop Symmetron CMASS NGC RSD fit, using the same domain as the fast example",
+  "observable": "symmetron_pk",
+  "class": {"h": 0.676, "Omega_b": 0.05, "Omega_cdm": 0.26, "A_s": 2.1e-9, "n_s": 0.97, "N_ur": 3.046, "N_ncdm": 0, "P_k_max_h/Mpc": 20},
+  "parameters": {
+    "beta0": {"target": "symmetron.beta0", "min": 0, "max": 1.2, "ref": 0.5, "proposal": 0.03},
+    "bias1": {"target": "b1", "min": 1.5, "max": 2.5, "ref": 2, "proposal": 0.02},
+    "bias2": {"target": "b2", "min": -2, "max": 2, "ref": 0.1, "proposal": 0.05},
+    "eft0": {"target": "alpha0", "min": -50, "max": 50, "ref": 0, "proposal": 2},
+    "eft2": {"target": "alpha2", "min": -80, "max": 80, "ref": 0, "proposal": 2},
+    "shot": {"target": "pshotp", "min": -2500, "max": 2500, "ref": 0, "proposal": 100}
+  },
+  "model_options": {"beta0": 0.5, "m0": 0.1, "a_ssb": 0.5},
+  "bias_relation": "local_lagrangian",
+  "solver": {
+    "model": "SymmetronFull", "screening": 1, "tauini": -4,
+    "zout": 0.57, "numberThreads": 1, "eps": 1e-8,
+    "is_PS_input_LCDM": 1, "kmin": 0.00002, "kmax": 0.9, "Nk": 600, "nquadSteps": 300,
+    "alpha4": 0, "ctilde": 0, "alpha0shot": 1, "alpha2shot": 0
+  },
+  "angular_points": 64,
+  "likelihood": {"kind": "hartlap"},
+  "training": {"samples": 4096, "seed": 314159, "layers": [128, 128, 128], "epochs": 4000,
+               "patience": 300, "batch_size": 64, "learning_rates": [0.005, 0.001, 0.0003, 0.0001]},
+  "validation": {"samples": 64, "max_emulator_chi2": 0.1, "max_abs_delta_loglike": 0.2, "max_numerical_chi2": 0.01},
+  "mcmc": {"burn_in": 500, "max_samples": 200000, "Rminus1_stop": 0.01, "Rminus1_cl_stop": 0.2, "learn_proposal": true, "seed": 20261128},
+  "scope": "Conditional beta0 fit at fixed background, m0=0.1 h/Mpc, a_ssb=0.5, local-Lagrangian bs2/b3nl. Full includes nonlinear scalar interactions through one loop under quasi-static, tracking-minimum and weak-coupling assumptions. Full-grid convergence and posterior native checks are required."
+}

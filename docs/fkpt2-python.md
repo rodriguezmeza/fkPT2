@@ -6,6 +6,10 @@ install .`. To build in place when Cython, setuptools, and NumPy are already
 installed, run `make fkpt2py PYTHON=python3` and add the source directory's
 `python/` subdirectory to `PYTHONPATH`. Use `FKPT2_MAKE_ARGS` to pass native
 build settings to pip, for example `FKPT2_MAKE_ARGS="MODELHSON=0 CC=clang"`.
+Pip also installs the `fkpt2` and `fkpt2-emulate` commands with their runtime
+resources. Use `python -m pip install -e .` for editable Python helpers;
+reinstall after changing native or Cython code. See the
+[installation guide](installation.rst) for wheel and source distributions.
 
 ```python
 import numpy as np

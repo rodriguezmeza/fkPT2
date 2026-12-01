@@ -254,6 +254,16 @@ int fkpt2_capture_result(struct cmdline_data *cmd, struct global_data *gd,
             }
         }
     }
+    if (cmd->rsd_basis) {
+        static const char *const names[25] = {
+            "k", "one_P0", "one_P2", "one_P4", "b1_P0", "b1_P2", "b1_P4",
+            "b2_P0", "b2_P2", "b2_P4", "b1sq_P0", "b1sq_P2", "b1sq_P4",
+            "b1b2_P0", "b1b2_P2", "b1b2_P4", "b2sq_P0", "b2sq_P2", "b2sq_P4",
+            "eft0_P0", "eft0_P2", "eft0_P4", "eft2_P0", "eft2_P2", "eft2_P4"};
+        double *basis=fkpt2_alloc_addon_table(result,"rsd_basis",(size_t)cmd->Nk,25,names);
+        for (int i=0; i<cmd->Nk; ++i)
+            fkpt2_rsd_basis_row(cmd,gd,i,basis+(size_t)i*25);
+    }
     const struct fkpt2_addon *addon;
     for (size_t i = 0; (addon = fkpt2_addon_at(i)) != NULL; ++i) {
         const struct fkpt2_table_producer *tables = addon->tables;

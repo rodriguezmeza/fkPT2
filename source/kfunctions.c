@@ -14,6 +14,8 @@
 #include "protodefs.h"
 #include "models.h"
 
+extern const struct fkpt2_gravity_model fkpt2_lcdm_model;
+
 local void quadrature(real ki);
 local void k_functions(struct cmdline_data* cmd, struct global_data* gd);
 
@@ -47,7 +49,14 @@ global void compute_kfunctions(struct cmdline_data* cmd,
         KA_LCDM = KB_LCDM = KR1_LCDM = KR1p_LCDM = 1.0;
         KAp_LCDM = 0.0;
     } else {
-        ptmp = DsSecondOrder_func(cmd, gd, KMIN, KMIN, KMIN);
+        struct global_data kernel_gd = *gd;
+        struct global_data *kernel_state = gd;
+        if (gd->model->lcdm_loop_kernels || gd->model->kernels2 != NULL) {
+            kernel_gd.model = &fkpt2_lcdm_model;
+            kernel_gd.gravity = fkpt2_lcdm_model.hooks;
+            kernel_state = &kernel_gd;
+        }
+        ptmp = DsSecondOrder_func(cmd, kernel_state, KMIN, KMIN, KMIN);
         KA_LCDM = DA2D2(ptmp) / ( (3.0/7.0) * Dpk1D2(ptmp) * Dpk2D2(ptmp) );
         KAp_LCDM = DA2primeD2(ptmp)
                     / ( (3.0/7.0) * Dpk1D2(ptmp) * Dpk2D2(ptmp) ) -
@@ -55,7 +64,7 @@ global void compute_kfunctions(struct cmdline_data* cmd,
                     / ( (3.0/7.0) * Dpk1D2(ptmp) * Dpk2D2(ptmp) )* gd->f0;
         KB_LCDM = KA_LCDM;
 
-        ptmpR1 = DsThirdOrder_func(cmd, gd, 0.0000001, KMIN, KMIN);
+        ptmpR1 = DsThirdOrder_func(cmd, kernel_state, 0.0000001, KMIN, KMIN);
         KR1_LCDM = (21.0/5.0)*D3symmD3(ptmpR1)
             /( DpkD3(ptmpR1)*DppD3(ptmpR1)*DppD3(ptmpR1) );
         KR1p_LCDM = (21.0/5.0)*D3symmprimeD3(ptmpR1)
@@ -69,6 +78,8 @@ global void compute_kfunctions(struct cmdline_data* cmd,
 	if(cmd->verbose==3) fprintf(stdout,"%g\n",gd->sigma8);
 
     sigma_constants(cmd, gd);
+    if (gd->model->prepare_kernels != NULL)
+        gd->model->prepare_kernels(cmd, gd);
     
     if(cmd->verbose==1){    
 		fprintf(stdout,"\nA_LCDM=%g, Ap_LCDM=%g, KR1_LCDM = %g, KR1p_LCDM = %g"
@@ -297,6 +308,12 @@ global_kFs ki_functions(struct cmdline_data* cmd, struct global_data* gd,
 					+ AngleEvQ/2. *  (fkmp * y/r + fp * r/y);
 			
 
+            if (gd->model->kernels2 != NULL) {
+                const struct fkpt2_kernels2 full =
+                    gd->model->kernels2(cmd, gd, kk[i], ki*y, AngleEvQ);
+                F2evQ = full.F2;
+                G2evQ = full.G2;
+            }
 			KP22dd = 2*r2*F2evQ*F2evQ;
 			KP22du = 2*r2*F2evQ*G2evQ;
 			KP22uu = 2*r2*G2evQ*G2evQ;
@@ -512,6 +529,14 @@ global_kFs ki_functions(struct cmdline_data* cmd, struct global_data* gd,
 				+ ((fp + fk)/2. - 3./14.* A *(fp + fk) - 3./14.* ApOverf0)*AngleEvR*AngleEvR 
 				+ AngleEvR/2. * (fk/r + fp * r);             
             
+            if (gd->model->kernels3 != NULL) {
+                const struct fkpt2_kernels3 full =
+                    gd->model->kernels3(cmd, gd, ki, kk[i], x);
+                F3K = full.F3;
+                G3K = full.G3;
+                F2evR = full.F2minus;
+                G2evR = full.G2minus;
+            }
 			KP13dd = 6.* r2 * F3K;
 			KP13du = 3.* r2 * G3K + 3.* r2 * F3K * fk;
 			KP13uu = 6.* r2 * G3K * fk;
@@ -759,13 +784,26 @@ local real deltaSigma2_int(struct cmdline_data* cmd,
     return 3.0 * p * PSL_nw * rj2Bessel(p/kosc) ;
 }
 
+static real variance_integral(struct cmdline_data *cmd, struct global_data *gd,
+    real (*function)(struct cmdline_data *, struct global_data *, real), real low, real high)
+{
+    if (cmd->variance_points == 0)
+        return qromo(cmd,gd,function,low,high,midpnt,1.e-6,5);
+    const int n=cmd->variance_points;
+    double *nodes=dvector(1,n), *weights=dvector(1,n);
+    gauleg(low,high,nodes,weights,n);
+    double sum=0.;
+    for (int i=1;i<=n;++i) sum+=weights[i]*function(cmd,gd,nodes[i]);
+    free_dvector(weights,1,n);
+    free_dvector(nodes,1,n);
+    return sum;
+}
+
 local void sigma_constants(struct cmdline_data* cmd, struct global_data* gd)
 {
     real sigma2v, sigma2L, Sigma2, deltaSigma2;
     real kmin, kmax;
     real ymin, ymax, ymaxSigma;
-    real EPSQ = 0.000001;
-    int KK = 5;
 	real ks; 
 
     kmin = kPS[1];
@@ -774,27 +812,26 @@ local void sigma_constants(struct cmdline_data* cmd, struct global_data* gd)
     ymax = rlog10(kmax);
 
     sigma2v= (1.0/SIXPI2)*rlog(10.0)*
-				qromo(cmd, gd, sigma2v_function_int,ymin,ymax,midpnt,EPSQ,KK);
+                variance_integral(cmd,gd,sigma2v_function_int,ymin,ymax);
     gd->sigma2v = sigma2v;
     gd->sigma2v_nw = sigma2v;
     if (gd->model->separate_velocity_dispersion)
         gd->sigma2v_nw = (1.0/SIXPI2) * rlog(10.0) *
-            qromo(cmd, gd, sigma2v_nw_function_int, ymin, ymax, midpnt, EPSQ, KK);
+            variance_integral(cmd,gd,sigma2v_nw_function_int,ymin,ymax);
 
     sigma2L= (1.0/SIXPI2)*rlog(10.0)*
-				qromo(cmd, gd,
-                      sigma2L_function_int,ymin,ymax,midpnt,EPSQ,KK);
+                variance_integral(cmd,gd,sigma2L_function_int,ymin,ymax);
     gd->sigma2L = sigma2L;
     
 	ks = 0.4;
     ymaxSigma = rlog10(ks);
     
     Sigma2 = (1.0/SIXPI2)*rlog(10.0)*
-				qromo(cmd, gd, Sigma2_int,ymin,ymaxSigma,midpnt,EPSQ,KK);
+                variance_integral(cmd,gd,Sigma2_int,ymin,ymaxSigma);
     gd->Sigma2 = Sigma2;
     
     deltaSigma2 = (1.0/SIXPI2)*rlog(10.0)*
-				qromo(cmd, gd, deltaSigma2_int,ymin,ymaxSigma,midpnt,EPSQ,KK);
+                variance_integral(cmd,gd,deltaSigma2_int,ymin,ymaxSigma);
     gd->deltaSigma2 = deltaSigma2;
     
 };
@@ -810,26 +847,32 @@ local real top_hat_window(real x)
 
 local real get_sigma8(void)
 {
-    /* Integrate over each spline interval. This resolves the shape of P(k)
-     * and retains the legacy diagnostic's intended 1 h/Mpc cutoff.
+    /* sigma_R^2 = integral dk k^2 P(k) W(kR)^2 / (2 pi^2), R=8 Mpc/h.
+     * Use the full prepared spectrum: cutting at 1 h/Mpc underestimates
+     * sigma8 and must not be used to diagnose the input normalization.
+     * Subdivide wide intervals to resolve the oscillating window at high k.
      */
     enum { NGL = 8 };
     double xgl[NGL + 1], wgl[NGL + 1];
     gauleg(-1.0, 1.0, xgl, wgl, NGL);
 
     real variance = 0.0;
-    const real cutoff = 1.0;
-    for (int i = 1; i < nPSLT && kPS[i] < cutoff; ++i) {
-        real half_width = (MIN(kPS[i + 1], cutoff) - kPS[i]) / 2.0;
-        real midpoint = kPS[i] + half_width;
-        real sum = 0.0;
-        for (int j = 1; j <= NGL; ++j) {
-            real k = midpoint + half_width * xgl[j];
-            real power = psInterpolation_nr(k, kPS, pPS, nPSLT);
-            real kw = k * top_hat_window(8.0 * k);
-            sum += wgl[j] * power * kw * kw;
+    for (int i = 1; i < nPSLT; ++i) {
+        /* W(8k)^2 has an asymptotic period pi/8 in k. */
+        const real width = kPS[i + 1] - kPS[i];
+        const size_t pieces = (size_t)ceil(MAX(1.0, width * 8.0 / PI));
+        const real half_width = width / (2.0 * pieces);
+        for (size_t piece = 0; piece < pieces; ++piece) {
+            const real midpoint = kPS[i] + (2.0 * piece + 1.0) * half_width;
+            real sum = 0.0;
+            for (int j = 1; j <= NGL; ++j) {
+                real k = midpoint + half_width * xgl[j];
+                real power = psInterpolation_nr(k, kPS, pPS, nPSLT);
+                real kw = k * top_hat_window(8.0 * k);
+                sum += wgl[j] * power * kw * kw;
+            }
+            variance += half_width * sum;
         }
-        variance += half_width * sum;
     }
     return rsqrt(variance / TWOPI2);
 }

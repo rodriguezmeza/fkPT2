@@ -1,0 +1,174 @@
+{
+  "description": "Input-dependent BOSS template for the supported massless-neutrino LCDM GSM model",
+  "class_threads": 4,
+  "design": {
+    "parameters": {
+      "class.h": [
+        0.55,
+        0.91
+      ],
+      "class.omega_b": [
+        0.02015,
+        0.02459
+      ],
+      "class.omega_cdm": [
+        0.08,
+        0.16
+      ],
+      "class.A_s": [
+        7.389056098930651e-10,
+        5.459815003314424e-09
+      ],
+      "clpt_b1": [
+        0,
+        2
+      ],
+      "clpt_b2": [
+        -5,
+        10
+      ],
+      "s2eft": [
+        -20,
+        100
+      ]
+    },
+    "class": {
+      "n_s": 0.97,
+      "N_ur": 3.046,
+      "N_ncdm": 0,
+      "P_k_max_h/Mpc": 20
+    },
+    "s_range": [
+      10,
+      180
+    ],
+    "ns": 341,
+    "ells": [
+      0,
+      2,
+      4
+    ],
+    "fixed": {
+      "model": "LCDM",
+      "zout": 0.61,
+      "numberThreads": 1,
+      "rmin": 1,
+      "rmax": 250,
+      "Nr": 250,
+      "Nk": 120,
+      "nquadSteps": 300,
+      "clpt_Nk": 160,
+      "clpt_kmax": 20,
+      "NqperLogDecade": 100,
+      "Nk_qFunctionsQuad": 1200,
+      "clpt_bs2": 0,
+      "clpt_b01": 0,
+      "c1eft": 0,
+      "c2eft": 0,
+      "gsm_width": 100,
+      "gsm_sizeyT": 160,
+      "gsm_NGL": 32
+    }
+  },
+  "training": {
+    "samples": 60000,
+    "seed": 12345,
+    "layers": [
+      128,
+      128,
+      128,
+      128
+    ],
+    "activation": "gated",
+    "epochs": 2500,
+    "patience": 1000,
+    "batch_size": 64,
+    "learning_rates": [
+      0.005,
+      0.001,
+      0.0003,
+      0.0001
+    ]
+  },
+  "observation_operator": {
+    "bin_edges": [
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100,
+      105,
+      110,
+      115,
+      120,
+      125,
+      130
+    ],
+    "ells": [
+      0,
+      2
+    ],
+    "angular_points": 96,
+    "radial_points": 16,
+    "ap": {
+      "enabled": true,
+      "distance_points": 64,
+      "fiducial_class": {
+        "h": 0.676,
+        "omega_b": 0.022,
+        "omega_cdm": 0.11902256000000003,
+        "N_ncdm": 1,
+        "omega_ncdm": 0.00064,
+        "N_ur": 2.0328
+      }
+    },
+    "window": {
+      "kind": "identity"
+    }
+  },
+  "mcmc": {
+    "chains": 4,
+    "workers": 4,
+    "steps": 20000,
+    "burn": 5000,
+    "seed": 20261126
+  },
+  "benchmark": {
+    "direct_evaluations": 12,
+    "emulator_evaluations": 2000
+  },
+  "analysis_scope": "Single-redshift-bin, massless-neutrino LCDM GSM comparison. The original paper fixes a nonzero neutrino density; those nonlinear GSM displacement kernels are not supported here. This is not a reproduction of the published joint z1+z3 constraints. Numerical convergence and emulator accuracy must be checked on the supplied covariance.",
+  "priors": {
+    "class.omega_b": {
+      "kind": "gaussian",
+      "mean": 0.02237,
+      "sigma": 0.00037
+    },
+    "class.A_s": {
+      "kind": "log_uniform"
+    }
+  },
+  "validation": {
+    "maximum_emulator_delta_chi2": 0.1,
+    "maximum_operator_delta_chi2": 0.01
+  },
+  "survey_data": {
+    "path": "../../work/boss_dr12/prepared/boss_z3.npz",
+    "likelihood": {
+      "kind": "hartlap",
+      "mocks": 1000
+    }
+  }
+}

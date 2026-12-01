@@ -28,6 +28,8 @@ void fkpt2_loop_row(const global_kFArrays *arrays, int index, double f0,
                     double row[FKPT2_LOOP_COLUMNS]);
 void fkpt2_rsd_row(struct cmdline_data *cmd, struct global_data *gd, int index,
                    double row[FKPT2_RSD_COLUMNS]);
+void fkpt2_rsd_basis_row(struct cmdline_data *cmd, struct global_data *gd,
+                         int index, double row[25]);
 
 const struct fkpt2_addon *fkpt2_addon_at(size_t index);
 int fkpt2_validate_addons(struct cmdline_data *cmd);

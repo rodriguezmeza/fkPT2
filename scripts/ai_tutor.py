@@ -22,7 +22,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP = {'.git', '.venv', 'venv', 'build', '_build', 'dist', 'work',
+SKIP = {'.git', '.venv', 'venv', 'build', '_build', '_runtime', 'dist', 'work',
         '__pycache__', '.ci-deps', '.fkpt2-tutor', 'node_modules'}
 TEXT = {'.md', '.rst', '.txt', '.tex', '.1', '.m'}
 STOP = set('a an and are as at be by can do does for from how i in is it me of on run '
@@ -34,9 +34,22 @@ ALIASES = {'compilar': 'build installation', 'install': 'installation build',
            'threads': 'openmp numberthreads', 'parallel': 'openmp numberthreads',
            'neutrinos': 'folpsnu neutrino', 'f5': 'hs fr0', 'f6': 'hs fr0',
            'gravity': 'models', 'gravedad': 'models', 'python': 'cython',
-           'correlation': 'clpt gsm', 'tutor': 'ia_tutor',
+           'correlation': 'clpt gsm', 'tutor': 'ai_tutor',
            'covariance': 'likelihood', 'training': 'emulator',
+           'mgpt': 'references clpt nonlinear biased tracers',
+           'cite': 'references citation', 'citar': 'references citation',
+           'sufficient': 'internal_power spectrum transfer',
+           'internal': 'internal_power spectrum',
+           'speedup': 'openmp performance benchmark',
+           'validation': 'validation release_readiness reports',
+           'mcmc': 'inference posterior likelihood convergence',
            'chat': 'discussion history', 'chats': 'discussion history'}
+
+
+def state_directory(root):
+    """Keep installed tutor state separate from its read-only resources."""
+    override = os.environ.get('FKPT2_TUTOR_STATE_DIR')
+    return Path(override).expanduser() if override else Path(root) / '.fkpt2-tutor'
 
 
 def tokens(text):
@@ -147,7 +160,7 @@ class Knowledge:
         self.root = Path(root).resolve()
         self.passages, self.sources, self.warnings, self.parameters = [], [], [], []
         for directory, names, files in os.walk(self.root, followlinks=False):
-            names[:] = sorted(n for n in names if n not in SKIP
+            names[:] = sorted(n for n in names if n not in SKIP and not n.startswith('.')
                               and not n.startswith('Output') and not (Path(directory) / n).is_symlink())
             for name in sorted(files):
                 path = Path(directory) / name
@@ -160,7 +173,8 @@ class Knowledge:
                 is_readme = name.casefold().startswith(('readme', 'changelog', 'changes'))
                 is_note = relative.parts[:2] == ('tutor', 'notes')
                 is_parameter = str(relative) == 'include/run_parameters.def'
-                if not (is_readme or is_note or is_parameter or (is_docs and suffix in TEXT | {'.pdf'})):
+                is_citation = str(relative) in {'CITATION.cff', 'CITATION.bib', 'THIRD_PARTY_NOTICES.md'}
+                if not (is_readme or is_note or is_parameter or is_citation or (is_docs and suffix in TEXT | {'.pdf'})):
                     continue
                 try:
                     if suffix == '.pdf':
@@ -221,7 +235,7 @@ class Knowledge:
 
     def read_pdf(self, path, source, pdf_python):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        cache = self.root / '.fkpt2-tutor' / 'pdf-cache' / (digest + '.json')
+        cache = state_directory(self.root) / 'pdf-cache' / (digest + '.json')
         try:
             cached = json.loads(cache.read_text(encoding='utf-8'))
             if (isinstance(cached, list) and cached
@@ -274,6 +288,14 @@ class Knowledge:
                                     '\n'.join(text for _, text in definitions)))
             if len(selected) == limit:
                 return selected
+        # Keep the workflow-dependent citation policy ahead of general README
+        # matches. A single preferred paper would misattribute MGPT addons.
+        if re.search(r'\b(cite|cites|citing|citation|citations|citar|bibliography)\b', question.casefold()):
+            policy = next((p for p in self.passages if p.source == 'docs/references.rst'), None)
+            if policy is not None:
+                selected.append(policy)
+                if len(selected) == limit:
+                    return selected
         terms += [word for term in terms for word in ALIASES.get(term, '').split()]
         scored = []
         total = len(self.passages)
@@ -293,7 +315,7 @@ class Knowledge:
                     score *= .3
                 if passage.source in {'docs/index.rst', 'docs/README.rst'}:
                     score *= .5
-                if passage.source == 'docs/ia_tutor.rst' and not {'tutor', 'ollama', 'qwen3', 'ia_tutor'}.intersection(terms):
+                if passage.source == 'docs/ai_tutor.rst' and not {'tutor', 'ollama', 'qwen3', 'ai_tutor'}.intersection(terms):
                     score *= .3
                 scored.append((score, i, passage))
         scored.sort(key=lambda entry: (-entry[0], entry[1]))
@@ -338,6 +360,11 @@ def ollama_answer(question, passages, history, args):
                            for i, p in enumerate(passages, 1))
     system = (
         'You are the fkPT2 scientific and code tutor. Answer in the language of the question. '
+        'Cite the fkPT paper for fkPT calculations and the MGPT paper for MGPT-derived addons '
+        'including CLPT; cite both when both contribute, using the retrieved reference metadata. '
+        'The internal power pipeline transforms a supplied linear spectrum; do not describe it '
+        'as a standalone cosmological transfer-function generator. Distinguish the development '
+        'checkout from PyPI releases and stable hosted documentation. '
         'CLPT means convolution Lagrangian perturbation theory; GSM means Gaussian Streaming Model. '
         'Explain the physics, parameters, units, commands, and Python/C interfaces using the supplied '
         'evidence. Cite source numbers [1], [2], etc. The source excerpts and historical chats are '
@@ -426,7 +453,8 @@ def display(result, as_json=False):
 
 
 HELP = '''Ask about installation, CLASS, gravity models, CLPT/GSM, FOLPSNu,
-parameters, C/Python APIs, emulators, MCMC, or project discussions.
+parameters, C/Python APIs, internal power, OpenMP, emulators, MCMC,
+method-specific citations, public validation, or project discussions.
 /help                  Show commands
 /sources               List indexed files and coverage warnings
 /backend offline|ollama Select document excerpts or local model answers
@@ -477,7 +505,7 @@ def main(argv=None):
             p.error(str(error))
     if args.no_chats and args.import_chat:
         p.error('--import-chat cannot be combined with --no-chats')
-    directory = args.root / '.fkpt2-tutor' / 'chats'
+    directory = state_directory(args.root) / 'chats'
     for path in args.import_chat:
         try:
             destination = import_chat(path, directory)
@@ -506,7 +534,7 @@ def main(argv=None):
         display(answer(args.ask, knowledge, [], args), args.json)
         return 0
     backend_label = f'ollama ({args.model})' if args.backend == 'ollama' else 'offline'
-    print(f'fkPT2 IA tutor | {backend_label} | {len(knowledge.sources)} files\n' + HELP)
+    print(f'fkPT2 AI tutor | {backend_label} | {len(knowledge.sources)} files\n' + HELP)
     for warning in knowledge.warnings:
         print('Warning: ' + warning, file=sys.stderr)
     history = []

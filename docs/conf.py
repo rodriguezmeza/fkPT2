@@ -26,6 +26,8 @@ exclude_patterns = [
     "**/.DS_Store",
     "**/Thumbs.db",
     "README.rst",
+    "reports",
+    "reports/**",
 ]
 
 html_theme = "sphinx_rtd_theme"

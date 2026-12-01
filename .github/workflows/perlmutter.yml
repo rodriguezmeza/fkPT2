@@ -1,0 +1,30 @@
+name: Perlmutter inference workflow
+
+on:
+  push:
+    paths: ['hpc/perlmutter/**', 'python/**', 'tests/test_perlmutter.py', 'setup.py', 'pyproject.toml', 'MANIFEST.in', '.github/workflows/perlmutter.yml']
+  pull_request:
+    paths: ['hpc/perlmutter/**', 'python/**', 'tests/test_perlmutter.py', 'setup.py', 'pyproject.toml', 'MANIFEST.in', '.github/workflows/perlmutter.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  serial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COBAYA_NOMPI: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r hpc/perlmutter/requirements.txt
+      - run: python -m pip install --no-build-isolation --no-deps --editable .
+      - run: python hpc/perlmutter/smoke.py
+      - run: python hpc/perlmutter/package.py

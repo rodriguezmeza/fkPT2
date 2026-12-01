@@ -109,6 +109,10 @@ ifeq ($(FKPT2_PYTHON_BUILD),1)
 CCFLAG += -fvisibility=hidden
 endif
 LDFLAG = -g -fPIC
+# Python's selected macOS architectures must cover the archive and commands,
+# as well as the Cython extension. Empty for ordinary native builds.
+CCFLAG += $(FKPT2_ARCH_FLAGS)
+LDFLAG += $(FKPT2_ARCH_FLAGS)
 ifneq ($(MACOSX_DEPLOYMENT_TARGET),)
 CCFLAG += -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET)
 endif

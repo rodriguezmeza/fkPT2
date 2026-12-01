@@ -1,4 +1,5 @@
 #include "globaldefs.h"
+#include "fkpt2_addon.h"
 
 #include "stdinc.h"
 #include "mathfns.h"
@@ -300,6 +301,8 @@ double fkpt2_integrate(struct cmdline_data *cmd, struct global_data *gd,
                        double y[], int n, fkpt2_derivs derivs)
 {
     const double start = gd->xnow, end = gd->xstop;
+    const double breakpoint = gd->model->integration_breakpoint != NULL
+        ? gd->model->integration_breakpoint(cmd, gd) : end;
     double x = start, h = SIGN(gd->dx, end - start), hnext = 0.0;
     double dydx[n + 1], scale[n + 1];
     struct bsstep_state bs;
@@ -308,10 +311,17 @@ double fkpt2_integrate(struct cmdline_data *cmd, struct global_data *gd,
         initialize_bsstep(&bs, cmd->eps);
     for (int step = 0; step < cmd->maxnsteps; ++step) {
         derivs(cmd, gd, x, y, dydx);
-        for (int i = 1; i <= n; ++i)
+        for (int i = 1; i <= n; ++i) {
             scale[i] = fabs(y[i]) + fabs(dydx[i] * h) + TINY;
+            if (gd->ode_scale_floor != NULL)
+                scale[i] = fmax(scale[i], gd->ode_scale_floor[i]);
+        }
         if ((x+h-end)*(x+h-start) > 0.0)
             h = end - x;
+        if ((breakpoint-start)*(end-breakpoint) > 0.0 &&
+            (x-breakpoint)*(end-start) < 0.0 &&
+            (x+h-breakpoint)*(end-start) > 0.0)
+            h = breakpoint - x;
         if (use_bs)
             bsstep(cmd, gd, &bs, y, dydx, n, &x, h, cmd->eps, scale, &hnext, derivs);
         else

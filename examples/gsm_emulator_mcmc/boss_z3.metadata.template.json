@@ -1,0 +1,20 @@
+{
+  "label": "BOSS DR12 z3, NGC+SGC, pre-reconstruction",
+  "measurement_type": "survey",
+  "source": "https://arxiv.org/abs/2310.17834",
+  "redshift": 0.61,
+  "fiducial_class": {
+    "h": 0.676,
+    "omega_b": 0.022,
+    "omega_cdm": 0.11902256000000003,
+    "N_ncdm": 1,
+    "omega_ncdm": 0.00064,
+    "N_ur": 2.0328
+  },
+  "statistic": "xi",
+  "ordering": "multipole_major",
+  "separation_unit": "Mpc/h_fid",
+  "estimator": "Landy-Szalay in angular cells, followed by uniform Legendre projection",
+  "window_convention": "ls_angular_corrected",
+  "covariance_mocks": 1000
+}
