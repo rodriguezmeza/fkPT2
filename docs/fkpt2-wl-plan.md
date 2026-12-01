@@ -18,8 +18,8 @@ when this plan was prepared. Saving this plan does not implement the addon.
 The target is the convergence statistic described by
 [Arvizu et al., arXiv:2408.16847](https://arxiv.org/abs/2408.16847): real,
 parity-even multipoles $\zeta^\kappa_m(\theta_1,\theta_2)$, using Limber
-projection and a local flat-sky description. The supplied reference proof is
-[JCAP_002P_0924.pdf](../references/JCAP_002P_0924.pdf).
+projection and a local flat-sky description. The public
+[paper PDF](https://arxiv.org/pdf/2408.16847) provides the reference equations.
 
 | Capability | First release | Subsequent extension |
 |---|---|---|
