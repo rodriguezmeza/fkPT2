@@ -50,6 +50,31 @@ cdef extern from "fkpt2.h":
     const char *fkpt2_model_description(size_t index)
     const char *fkpt2_addon_name(size_t index)
 
+cdef extern from "fkpt2_emulator.h":
+    enum:
+        FKPT2_EMULATOR_GSM
+    ctypedef struct fkpt2_emulator:
+        pass
+    ctypedef struct fkpt2_emulator_info:
+        size_t parameters, outputs, networks, workspace_size
+        int kind
+        size_t separations, multipoles
+        const double *s
+        const unsigned int *ells
+        const char *metadata
+    int fkpt2_emulator_load(const char *, fkpt2_emulator **, char *) noexcept nogil
+    void fkpt2_emulator_free(fkpt2_emulator *) noexcept nogil
+    const fkpt2_emulator_info *fkpt2_emulator_get_info(const fkpt2_emulator *) noexcept
+    const char *fkpt2_emulator_parameter(const fkpt2_emulator *, size_t, double *, double *) noexcept
+    int fkpt2_emulator_predict(const fkpt2_emulator *, const double *, size_t,
+                               double *, size_t, double *, size_t, char *) noexcept nogil
+    size_t fkpt2_emulator_vjp_workspace_size(const fkpt2_emulator *) noexcept
+    int fkpt2_emulator_vjp(const fkpt2_emulator *, const double *, size_t,
+                           const double *, size_t, double *, size_t,
+                           double *, size_t, char *) noexcept nogil
+    int fkpt2_emulator_gaussian(const double *, size_t, const size_t *, const double *,
+                                const double *, size_t, double *, double *, char *) noexcept nogil
+
 cdef extern from "fkpt2_class_provider.h":
     enum:
         FKPT2_INPUT_MODEL

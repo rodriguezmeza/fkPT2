@@ -1,5 +1,6 @@
 """Compute the fkPT2 one-loop redshift-space power spectrum in memory."""
 import os
+import json
 
 import numpy as np
 
@@ -7,6 +8,8 @@ from libc.stdlib cimport free, malloc
 from libc.string cimport memcpy
 
 cimport cfkpt2 as native
+
+include "emulator.pxi"
 
 
 if native.fkpt2_abi_version() != native.FKPT2_ABI_VERSION:

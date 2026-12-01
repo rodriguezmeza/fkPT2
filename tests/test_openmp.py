@@ -49,6 +49,16 @@ def main():
         assert "using OpenMP" in info, "Build with OPENMPMACHINE=1"
 
         check_case(executable, scratch, "LCDM", {"Nk": 24, "nquadSteps": 80}, k, pk)
+        if "Symmetron" in fkpt2.available_models():
+            check_case(executable, scratch, "Symmetron", {
+                "model": "Symmetron", "modelOptions": "beta0=0.7,m0=0.4,a_ssb=0.5",
+                "Nk": 24, "nquadSteps": 80, "eps": 1e-8,
+            }, k, pk)
+        if "SymmetronFull" in fkpt2.available_models():
+            check_case(executable, scratch, "SymmetronFull", {
+                "model": "SymmetronFull", "modelOptions": "beta0=0.7,m0=0.4,a_ssb=0.5",
+                "Nk": 6, "nquadSteps": 40, "eps": 1e-9,
+            }, k, pk)
         settings = CASES["F5 tidal and EFT"]
         f5 = check_case(executable, scratch, "F5 GSM", settings, k, pk)
         dgp = dict(CASES["DGP"], integration_method="bsstep")

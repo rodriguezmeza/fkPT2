@@ -24,6 +24,13 @@ def check_python():
 
     assert {"DGP", "Example"} <= fkpt2.available_models().keys()
     assert {"clpt", "dgp", "gsm", "monopole_at_kmin"} <= set(fkpt2.available_addons())
+    assert "emulator" not in fkpt2.available_addons()
+    try:
+        fkpt2.Emulator("unused.fkem")
+    except ValueError as exc:
+        assert "emulator addon is disabled" in str(exc)
+    else:
+        raise AssertionError("An omitted emulator addon must report a disabled build")
     solver = fkpt2.FKPT2(fnamePS=LCDM_SPECTRUM, Nk=4, nquad=36)
     lcdm = solver.compute()
     example = solver.compute(model="Example")
@@ -52,19 +59,32 @@ def main():
         build = scratch / "native"
         executable = build / "fkpt2-exe"
         make = ["make", "-s", "-j4", f"WRKDIR={build}", f"CC={args.cc}", executable]
-        run([*make, "MODELHSON=0", "MODELFOLPSNUON=0", "CLPTON=0"], PROJECT, env=env)
+        run([*make, "MODELHSON=0", "MODELFOLPSNUON=0", "MODELSYMMETRONON=0", "MODELSYMMETRONFULLON=0", "CLPTON=0"], PROJECT, env=env)
         models = run([executable, "verbose=0", "options=print-models"], scratch)
         assert "LCDM" in models and "DGP" in models and "HS" not in models
         assert "FOLPSNu" not in models
+        assert "Symmetron" not in models
         run([executable, "model=HS"], scratch, expected_error="Unknown or disabled gravity model")
         run([executable, "model=FOLPSNu"], scratch, expected_error="Unknown or disabled gravity model")
+        run([executable, "model=Symmetron"], scratch, expected_error="Unknown or disabled gravity model")
+        run([executable, "model=SymmetronFull"], scratch, expected_error="Unknown or disabled gravity model")
         run([executable, "clpt=true"], scratch, expected_error="CLPT addon is disabled")
 
         run([executable, "gsm=true"], scratch, expected_error="GSM addon is disabled")
 
+        # The full solver has no link dependency on the fast addon.
+        run([*make, "MODELSYMMETRONON=0", "MODELSYMMETRONFULLON=1"], PROJECT, env=env)
+        models = run([executable, "verbose=0", "options=print-models"], scratch)
+        names = {line.split()[0] for line in models.splitlines()}
+        assert "SymmetronFull" in names and "Symmetron" not in names
+        run([executable, "model=SymmetronFull", f"fnamePS={LCDM_SPECTRUM}",
+             "Nk=2", "nquadSteps=36", "verbose=0", "rootDir=full-only"], scratch)
+
         run([*make, "MODELDGPON=0", "GSMON=0"], PROJECT, env=env)
         models = run([executable, "verbose=0", "options=print-models"], scratch)
         assert "LCDM" in models and "HS" in models and "DGP" not in models
+        assert "Symmetron" in models
+        assert "SymmetronFull" in models
         run([executable, "model=DGP"], scratch, expected_error="Unknown or disabled gravity model")
         run([executable, "gsm=true"], scratch, expected_error="GSM addon is disabled")
 

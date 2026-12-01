@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -15,7 +16,48 @@ from setuptools.command.build_ext import build_ext
 ROOT = Path(__file__).resolve().parent
 
 
+def runtime_sources():
+    """Public resources needed without the source checkout."""
+    paths = [
+        "README.md", "LICENSE", "CITATION.cff", "CITATION.bib",
+        "THIRD_PARTY_NOTICES.md", "include/run_parameters.def",
+        "scripts/ai_tutor.py", "tests/fkpt/Input/pkl_z05.dat",
+        "tests/fkpt/Input/pklin_F5z045.dat",
+    ]
+    for directory in ("docs", "tutor"):
+        paths.extend(
+            str(path.relative_to(ROOT)) for path in (ROOT / directory).rglob("*")
+            if path.is_file() and not path.is_symlink()
+            and not {"_build", "__pycache__", "reports"}.intersection(path.parts)
+            and path.suffix in {".md", ".rst", ".txt", ".tex", ".1", ".m"}
+        )
+    return paths
+
+
 class BuildNativeExtension(build_ext):
+    def run(self):
+        super().run()
+        # Wheels and editable installs carry their own commands and resources.
+        package_dir = (ROOT / "python" if self.inplace else Path(self.build_lib)) / "fkpt2_cli"
+        runtime = package_dir / "_runtime"
+        if runtime.exists():
+            shutil.rmtree(runtime)
+        self.runtime_outputs = []
+        workdir = Path(self.build_temp).resolve() / "fkpt2-native"
+        for name in ("fkpt2", "fkpt2-emulate"):
+            target = runtime / "bin" / name
+            self.mkpath(str(target.parent))
+            self.copy_file(str(workdir / f"{name}-exe"), str(target))
+            self.runtime_outputs.append(str(target))
+        for relative in runtime_sources():
+            target = runtime / relative
+            self.mkpath(str(target.parent))
+            self.copy_file(str(ROOT / relative), str(target))
+            self.runtime_outputs.append(str(target))
+
+    def get_outputs(self):
+        return super().get_outputs() + getattr(self, "runtime_outputs", [])
+
     def build_extensions(self):
         workdir = Path(self.build_temp).resolve() / "fkpt2-native"
         library = workdir / "libfkpt2.a"
@@ -52,10 +94,14 @@ class BuildNativeExtension(build_ext):
 
 setup(
     package_dir={"": "python"},
-    py_modules=["fkpt2_class"],
+    packages=["fkpt2_cli"],
+    include_package_data=False,
+    py_modules=["fkpt2_class", "fkpt2_emulator", "fkpt2_observation", "fkpt2_survey_data", "fkpt2_hmc",
+                "fkpt2_inference", "fkpt2_cobaya"],
     ext_modules=cythonize(
         [Extension("fkpt2", ["python/fkpt2.pyx"], include_dirs=["include"],
-                   depends=["include/fkpt2.h", "include/fkpt2_class_provider.h"])],
+                   depends=["include/fkpt2.h", "include/fkpt2_class_provider.h", "include/fkpt2_emulator.h",
+                            "python/emulator.pxi"])],
         build_dir="build/cython",
         compiler_directives={"language_level": 3},
     ),

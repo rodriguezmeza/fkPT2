@@ -45,7 +45,8 @@ Run `make all fkpt2py` to build both interfaces. Select the new model with
 Model names are case-insensitive. `ADDONSON=0` builds only LCDM.
 Hu–Sawicki and DGP are enabled by default. Set `MODELHSON=0` or
 `MODELDGPON=0` to disable either addon. `MODELFOLPSNUON=0` disables the
-massive-neutrino addon. A manifest can make its own addon optional.
+massive-neutrino addon. `MODELSYMMETRONON=0` disables the default
+[fast Symmetron addon](fkpt2-symmetron.rst). A manifest can make its own addon optional.
 
 The callbacks receive the run parameters and state. They cover the background
 and ODE coefficients (`OmM`, `H`, `f1`, `f2`, `A0`), the effective gravity
@@ -55,6 +56,26 @@ third-order terms (`S3I`, `S3II`, `S3FL`, `S3dI`). The callbacks receive
 Provide the background and nonlinear sources required by your gravity theory.
 The default one-loop implementation uses the existing large-scale kernel
 coefficients with scale-dependent growth.
+
+A fast model can set `.lcdm_loop_kernels` to compute nonlinear coefficients
+with the LCDM hooks explicitly, retaining its own linear growth and using
+exactly `k=0` for input spectrum normalization and `f0`. Symmetron
+uses this approximation and rejects CLPT/GSM, which need nonlinear
+displacement kernels. Its optional `.integration_breakpoint(cmd, gd)`
+returns a transition time in `eta`; the integrator ends a step there when
+it lies inside the interval. The callback must be read-only, including for
+OpenMP growth calculations.
+
+A model can supply `.prepare_kernels`, `.kernels2` and `.kernels3` for full
+Eulerian power-spectrum kernels at every loop quadrature node. Preparation
+runs once before the parallel loop grid. The callbacks return symmetrized
+`F2/G2(k1,k2)` and `F3/G3(k,p,-p)` plus `F2/G2(k,-p)`; velocity is normalized
+by `f0` and amplitudes by the individual linear growth functions. These
+replace the fast formulas in the matter, velocity, A and bias integrals.
+Set `.exact_zero_growth` to normalize the spectrum at `k=0` independently
+of `.lcdm_loop_kernels`. `SymmetronFull` provides an implementation. Keep
+pointed-to prepared state read-only and put per-call ODE geometry in a
+private `global_data` copy (`kernel_context`), including with OpenMP.
 
 Declare private numeric settings in `model.options`. The shared parameter
 `modelOptions="name=value,other=value"` overrides their defaults. The values

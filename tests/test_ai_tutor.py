@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('fkpt2_ia_tutor', ROOT / 'scripts/ia_tutor.py')
+spec = importlib.util.spec_from_file_location('fkpt2_ai_tutor', ROOT / 'scripts/ai_tutor.py')
 tutor = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = tutor
 spec.loader.exec_module(tutor)
@@ -39,8 +39,8 @@ class TutorTests(unittest.TestCase):
     def test_recursive_readmes_and_documentation_exclusions(self):
         (self.root / 'addons/example').mkdir(parents=True)
         (self.root / 'addons/example/Readme.txt').write_text('Additional gravity model', encoding='utf-8')
-        for folder in ['docs/_build', 'build', 'Output_test', '.git']:
-            (self.root / folder).mkdir(exist_ok=True)
+        for folder in ['docs/_build', 'build', 'Output_test', '.git', 'python/fkpt2_cli/_runtime']:
+            (self.root / folder).mkdir(parents=True, exist_ok=True)
             (self.root / folder / 'README.md').write_text('Generated junk', encoding='utf-8')
         outside = self.root / 'private.txt'
         outside.write_text('Private data', encoding='utf-8')
@@ -56,6 +56,28 @@ class TutorTests(unittest.TestCase):
         path = self.root / 'docs/gsm.md'
         path.write_text('Updated uniquetermgravity', encoding='utf-8')
         self.assertEqual(tutor.Knowledge(self.root).search('uniquetermgravity')[0].source, 'docs/gsm.md')
+
+    def test_citation_policy_and_metadata_outrank_generic_readmes(self):
+        (self.root / 'CITATION.cff').write_text('message: Cite methods used', encoding='utf-8')
+        (self.root / 'CITATION.bib').write_text('@article{MGPT2018, year={2018}}', encoding='utf-8')
+        (self.root / 'docs/references.rst').write_text(
+            'Cite fkPT for fkPT power spectra. Cite MGPT for MGPT-derived CLPT addons. '
+            'Cite both when used together.', encoding='utf-8')
+        knowledge = tutor.Knowledge(self.root)
+        self.assertIn('CITATION.cff', knowledge.sources)
+        self.assertIn('CITATION.bib', knowledge.sources)
+        for question in ('Which paper should I cite?', 'Citar MGPT', 'fkPT citation'):
+            first = knowledge.search(question, limit=1)[0]
+            self.assertEqual(first.source, 'docs/references.rst')
+            self.assertIn('Cite MGPT', first.text)
+
+    def test_hidden_virtual_environments_are_not_a_documentation_corpus(self):
+        directory = self.root / '.venv-analysis/lib/package'
+        directory.mkdir(parents=True)
+        (directory / 'README.md').write_text('unrelatedprivateenvironmentmarker', encoding='utf-8')
+        knowledge = tutor.Knowledge(self.root)
+        self.assertFalse(knowledge.search('unrelatedprivateenvironmentmarker'))
+        self.assertFalse(any('.venv-analysis' in source for source in knowledge.sources))
 
     def test_exact_parameter_definitions_and_aliases_precede_related_prose(self):
         (self.root / 'include').mkdir()
@@ -107,7 +129,7 @@ class TutorTests(unittest.TestCase):
         (directory / 'history.txt').write_text('privateuniquemarker', encoding='utf-8')
         (self.root / 'tutor/notes').mkdir(parents=True)
         (self.root / 'tutor/notes/review.md').write_text('revieweduniquemarker', encoding='utf-8')
-        result = subprocess.run([sys.executable, str(ROOT / 'scripts/ia_tutor.py'),
+        result = subprocess.run([sys.executable, str(ROOT / 'scripts/ai_tutor.py'),
                                  '--root', str(self.root), '--no-chats', '--json',
                                  '--ask', 'privateuniquemarker revieweduniquemarker'],
                                 text=True, capture_output=True, timeout=30)
@@ -189,7 +211,7 @@ class TutorTests(unittest.TestCase):
         env['FKPT2_TUTOR_ROOT'] = str(ROOT)
         env['FKPT2_TUTOR_PYTHON'] = sys.executable
         env['FKPT2_TUTOR_BACKEND'] = 'offline'
-        result = subprocess.run([str(EXECUTABLE), 'options=IA-tutor', '--root', str(self.root),
+        result = subprocess.run([str(EXECUTABLE), 'options=AI-tutor', '--root', str(self.root),
                                  '--ask', 'GSM Python', '--json'], cwd=self.root, env=env,
                                 text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -197,25 +219,25 @@ class TutorTests(unittest.TestCase):
         self.assertEqual(data['backend'], 'offline')
         self.assertEqual(data['sources'][0]['source'], 'docs/gsm.md')
         self.assertFalse((self.root / 'Output').exists())
-        for arguments in [['options=IA-tutor,make-info'], ['options=IA-tutor', 'Nk=10'],
-                          ['options=IA-tutor', '--ask', 'GSM', '--top-k', '0']]:
+        for arguments in [['options=AI-tutor,make-info'], ['options=AI-tutor', 'Nk=10'],
+                          ['options=AI-tutor', '--ask', 'GSM', '--top-k', '0']]:
             result = subprocess.run([str(EXECUTABLE), *arguments], cwd=self.root, env=env,
                                     text=True, capture_output=True, timeout=30)
             self.assertNotEqual(result.returncode, 0, result.stdout)
         env['FKPT2_TUTOR_PYTHON'] = '/missing/python'
-        result = subprocess.run([str(EXECUTABLE), 'options=IA-tutor', '--help'], env=env,
+        result = subprocess.run([str(EXECUTABLE), 'options=AI-tutor', '--help'], env=env,
                                 text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 127)
         self.assertIn('FKPT2_TUTOR_PYTHON', result.stderr)
         env['FKPT2_TUTOR_PYTHON'] = sys.executable
         env['OMPI_COMM_WORLD_SIZE'] = '2'
-        result = subprocess.run([str(EXECUTABLE), 'options=IA-tutor', '--help'], env=env,
+        result = subprocess.run([str(EXECUTABLE), 'options=AI-tutor', '--help'], env=env,
                                 text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 2)
         self.assertIn('serial conversation', result.stderr)
 
     def test_interactive_session_and_private_save(self):
-        result = subprocess.run([sys.executable, str(ROOT / 'scripts/ia_tutor.py'),
+        result = subprocess.run([sys.executable, str(ROOT / 'scripts/ai_tutor.py'),
                                  '--root', str(self.root), '--backend', 'offline'],
                                 input='/backend ollama\n/backend offline\nGSM Python\n/save\n/reset\n/quit\n', text=True,
                                 capture_output=True, timeout=30)

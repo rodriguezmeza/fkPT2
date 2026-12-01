@@ -9,6 +9,11 @@ struct fkpt2_model_option {
     real default_value;
 };
 
+/* Symmetrized Eulerian kernels, with velocity divided by f(0, zout).
+ * The third-order callback returns F3/G3(k,p,-p) and F2/G2(k,-p). */
+struct fkpt2_kernels2 { real F2, G2; };
+struct fkpt2_kernels3 { real F3, G3, F2minus, G2minus; };
+
 struct fkpt2_gravity_model {
     const char *name;
     const char *description;
@@ -29,6 +34,21 @@ struct fkpt2_gravity_model {
     bool eds_loop_kernels;
     /* Integrate the velocity variance separately for the no-wiggle spectrum. */
     bool separate_velocity_dispersion;
+    /* Use LCDM time-dependent nonlinear coefficients with this model's growth,
+     * and exact k=0 growth for spectrum normalization and f0. This describes
+     * an explicit fk approximation, rather than full MG kernels. */
+    bool lcdm_loop_kernels;
+    /* Optional eta at which an ODE step must end before continuing.
+     * Values outside the integration interval are ignored. Must be read-only. */
+    real (*integration_breakpoint)(const struct cmdline_data *, const struct global_data *);
+    /* Full one-loop path. Prepare once before parallel loop quadrature.
+     * Callbacks must treat shared pointed-to state as read-only. */
+    void (*prepare_kernels)(struct cmdline_data *, struct global_data *);
+    struct fkpt2_kernels2 (*kernels2)(struct cmdline_data *, struct global_data *,
+                                     real k1, real k2, real cosine);
+    struct fkpt2_kernels3 (*kernels3)(struct cmdline_data *, struct global_data *,
+                                     real k, real p, real cosine);
+    bool exact_zero_growth;
 };
 
 struct fkpt2_table_producer {

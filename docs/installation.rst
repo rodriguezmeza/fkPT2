@@ -2,6 +2,8 @@ Installation
 ============
 
 Install a published release with pip, or build from the fkPT2 source directory.
+The development checkout and published release can contain different features;
+see :doc:`release_readiness` before choosing a validation artifact.
 Source build commands below start from that directory.
 
 Pip installation
@@ -29,7 +31,7 @@ builds are not supported; use a Linux environment such as WSL.
 
 The installed tutor uses the virtual environment's Python::
 
-   fkpt2 options=IA-tutor --backend offline --ask "How do I compute GSM multipoles?"
+   fkpt2 options=AI-tutor --backend offline --ask "How do I compute GSM multipoles?"
 
 The ``fkpt2 0.1.0`` release provides 42 prebuilt wheels for regular CPython
 3.9 through 3.15 with this platform matrix:
@@ -60,6 +62,36 @@ release wheel matrix. For source installations, including ``pip install .``
 from this checkout, install a C compiler with Python headers, GNU Make, and
 ``ar``. Source build dependencies are installed automatically by pip.
 
+For an editable development installation, use ``python -m pip install -e .``.
+Reinstall after changing native or Cython sources to rebuild the compiled
+code and refresh the bundled documentation.
+
+To create a source distribution and a wheel for distribution::
+
+   python -m pip install build
+   python -m build
+
+Install the resulting ``dist/*.whl`` or ``dist/fkpt2-0.1.0.tar.gz`` with pip.
+Building from a source distribution requires the compiler and Make; installing
+a compatible wheel does not. Wheels are specific to the Python ABI and
+operating system/architecture used to build them. See :doc:`publishing` for
+building and adding wheels to an existing PyPI release.
+
+Run ``make test-packaging`` to build a source distribution, install its wheel
+and editable source into a temporary environment, and check both commands,
+the Python API, bundled data, tutor, and emulator outside the checkout.
+For an offline check with setuptools, wheel, Cython, and NumPy already
+installed, run ``python tests/test_packaging.py --no-build-isolation``.
+
+For development, install the build dependencies and build the extension in
+place. The extension is imported from the ``python/`` directory.
+
+.. code-block:: bash
+
+   python3 -m pip install setuptools wheel 'Cython>=3' 'numpy>=1.21'
+   make fkpt2py PYTHON=python3
+   PYTHONPATH="$PWD/python" python3 -c "import fkpt2; print(fkpt2.available_addons())"
+
 Native CLI and library
 ----------------------
 
@@ -74,27 +106,8 @@ your installation uses a different executable.
    ./fkpt2 options=make-info
 
 This creates ``fkpt2`` and ``libfkpt2.a`` in the source directory. The
-default native build includes the Hu–Sawicki, DGP, FOLPSNu, CLPT, and GSM addons.
-
-Cython module
--------------
-
-Use Python 3.9 or newer and a C compiler with access to that interpreter's
-headers. Install the module into the active environment.
-
-.. code-block:: bash
-
-   python3 -m pip install .
-   python3 -c "import fkpt2; print(fkpt2.available_models())"
-
-For development, install the build dependencies and build the extension in
-place. The extension is imported from the ``python/`` directory.
-
-.. code-block:: bash
-
-   python3 -m pip install setuptools wheel 'Cython>=3' 'numpy>=1.21'
-   make fkpt2py PYTHON=python3
-   PYTHONPATH="$PWD/python" python3 -c "import fkpt2; print(fkpt2.available_addons())"
+default native build includes the Hu–Sawicki, DGP, fast and full Symmetron, FOLPSNu, CLPT,
+and GSM addons.
 
 Build options
 -------------
@@ -117,6 +130,10 @@ configures the compiler and linker. The addon switches come from
      - Omit the Hu–Sawicki gravity model
    * - ``MODELDGPON``
      - Omit the DGP gravity model
+   * - ``MODELSYMMETRONON``
+     - Omit the fast Symmetron power-spectrum model
+   * - ``MODELSYMMETRONFULLON``
+     - Omit the full one-loop Symmetron model
    * - ``MODELFOLPSNUON``
      - Omit the massive-neutrino model
    * - ``CLPTON``

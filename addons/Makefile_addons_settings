@@ -27,11 +27,18 @@ MODELDGPON = 1
 # FOLPS-nu massive-neutrino power spectra
 MODELFOLPSNUON = 1
 
+# Fast Symmetron power spectra with a flat LCDM background
+MODELSYMMETRONON = 1
+
+# Symmetron with full momentum-dependent second- and third-order kernels
+MODELSYMMETRONFULLON = 1
+
 #E models
 
 # Real-space convolution Lagrangian perturbation theory
 CLPTON = 1
 GSMON = 1
+EMULATORON = 1
 
 #E Set of settings
 

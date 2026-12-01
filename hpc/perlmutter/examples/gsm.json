@@ -1,0 +1,25 @@
+{
+  "description": "Conditional LCDM Gaussian-streaming fit to public BOSS DR12 CMASS NGC xi0/xi2 at z=0.57, 30--130 Mpc/h. Cosmology and unsampled bias/EFT terms are fixed.",
+  "observable": "gsm",
+  "class": {"h": 0.676, "Omega_b": 0.05, "Omega_cdm": 0.26, "A_s": 2.1e-9, "n_s": 0.97, "N_ur": 3.046, "N_ncdm": 0, "P_k_max_h/Mpc": 20},
+  "parameters": {
+    "lag_b1": {"target": "clpt_b1", "min": 0.5, "max": 1.7, "ref": 1.2, "proposal": 0.02},
+    "lag_b2": {"target": "clpt_b2", "min": -3, "max": 3, "ref": -1, "proposal": 0.08},
+    "sigma2": {"target": "s2eft", "min": 0, "max": 60, "ref": 10, "proposal": 1}
+  },
+  "solver": {
+    "model": "LCDM", "zout": 0.57, "numberThreads": 1, "eps": 1e-8,
+    "rmin": 1, "rmax": 250, "Nr": 250, "Nk": 4, "nquadSteps": 300,
+    "clpt_Nk": 160, "clpt_kmax": 20, "NqperLogDecade": 100,
+    "Nk_qFunctionsQuad": 1200, "clpt_bs2": 0, "clpt_b01": 0, "c1eft": 0, "c2eft": 0,
+    "gsm_width": 100, "gsm_sizeyT": 160, "gsm_NGL": 32
+  },
+  "grid": {"s_range": [20, 160], "ns": 281, "ells": [0, 2, 4]},
+  "observation_operator": {"ells": [0, 2], "angular_points": 96, "radial_points": 16, "window": {"kind": "identity"}},
+  "likelihood": {"kind": "hartlap"},
+  "training": {"samples": 2048, "seed": 271828, "layers": [128, 128, 128], "epochs": 3500,
+               "patience": 300, "batch_size": 64, "learning_rates": [0.005, 0.001, 0.0003, 0.0001]},
+  "validation": {"samples": 64, "max_emulator_chi2": 0.1, "max_abs_delta_loglike": 0.2, "max_numerical_chi2": 0.01},
+  "mcmc": {"burn_in": 500, "max_samples": 200000, "Rminus1_stop": 0.01, "Rminus1_cl_stop": 0.2, "learn_proposal": true, "seed": 20261127},
+  "scope": "Measured-data setup, conditional on the fixed cosmology and restricted nuisance model; validate numerical settings and galaxy-model systematics before scientific use. No simulation calibration or converged constraints are supplied."
+}

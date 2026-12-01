@@ -13,7 +13,8 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 BUILD_FILES = ("Makefile", "Makefile_settings", "Makefile_machine", "MANIFEST.in",
-               "LICENSE", "README.md", "pyproject.toml", "setup.py")
+               "LICENSE", "README.md", "CITATION.cff", "CITATION.bib",
+               "THIRD_PARTY_NOTICES.md", "pyproject.toml", "setup.py")
 SOURCE_DIRS = ("addons", "general_libs", "getparam", "include", "main",
                "python", "scripts", "source", "tests")
 

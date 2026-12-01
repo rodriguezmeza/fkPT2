@@ -1,0 +1,37 @@
+{
+  "description": "CLASS cosmology plus Lagrangian bias and EFT recovery; synthetic model-coordinate data and coarse quadratures",
+  "class_threads": 4,
+  "design": {
+    "parameters": {
+      "class.h": [0.65, 0.69],
+      "class.omega_cdm": [0.112, 0.128],
+      "clpt_b1": [0.5, 0.8],
+      "s2eft": [0.0, 8.0]
+    },
+    "class": {
+      "omega_b": 0.02237, "A_s": 2.1e-9, "n_s": 0.9649,
+      "N_ur": 3.046, "P_k_max_h/Mpc": 20
+    },
+    "s_range": [35.0, 115.0], "ns": 7, "ells": [0, 2, 4],
+    "fixed": {
+      "model": "LCDM", "zout": 0.5, "numberThreads": 1,
+      "rmin": 35, "rmax": 115, "Nr": 3,
+      "Nk": 4, "nquadSteps": 32, "clpt_Nk": 32, "clpt_kmax": 12,
+      "NqperLogDecade": 50, "Nk_qFunctionsQuad": 160,
+      "clpt_b2": -0.35, "clpt_b01": 0.4,
+      "gsm_width": 35, "gsm_sizeyT": 80, "gsm_NGL": 12
+    }
+  },
+  "truth": {"class.h": 0.67, "class.omega_cdm": 0.12, "clpt_b1": 0.65, "s2eft": 4.0},
+  "training": {
+    "samples": 384, "seed": 12345, "layers": [64, 64], "activation": "gated",
+    "epochs": 2000, "patience": 150, "batch_size": 64,
+    "learning_rates": [0.005, 0.001, 0.0003, 0.0001]
+  },
+  "observation": {
+    "fractional_error": 0.015, "absolute_error_floor": 0.00001,
+    "correlation": 0.25, "add_noise": false, "seed": 30419
+  },
+  "mcmc": {"chains": 4, "workers": 4, "steps": 1200, "burn": 300, "seed": 20261126},
+  "benchmark": {"direct_evaluations": 12, "emulator_evaluations": 2000}
+}

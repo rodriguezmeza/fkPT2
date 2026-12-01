@@ -117,19 +117,13 @@ def check_sigma8(stdout, linear):
         raise AssertionError("Missing sigma8 diagnostic")
     measured = float(match[1])
 
-    # Independently integrate the tabulated spectrum in log(k) with a
-    # composite trapezoid rule. Interpolate the endpoint at 1 h/Mpc.
+    # Independently integrate the full tabulated spectrum in log(k).
+    # sigma8 is a diagnostic, not an amplitude renormalization of the input.
     samples = []
     for k, power, *_ in load_table(linear, TABLE_SHAPES["linear"]):
-        if k >= 1.0:
-            power = prev_power + (power - prev_power) * (1.0 - prev_k) / (k - prev_k)
-            k = 1.0
         x = 8.0 * k
         window = 3.0 * (math.sin(x) - x * math.cos(x)) / x**3
         samples.append((math.log(k), k**3 * power * window**2))
-        if k == 1.0:
-            break
-        prev_k, prev_power = k, power
     integral = math.fsum(
         (b - a) * (fa + fb) / 2
         for (a, fa), (b, fb) in zip(samples, samples[1:])

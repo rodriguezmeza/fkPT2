@@ -8,13 +8,6 @@ on:
         required: true
         default: '0.1.0'
         type: string
-  push:
-    paths:
-      - .github/workflows/wheels.yml
-      - .github/cibuildwheel.toml
-      - scripts/prepare_wheel_source.py
-      - scripts/check_wheel_matrix.py
-      - tests/test_installed_wheel.py
 
 permissions:
   contents: read

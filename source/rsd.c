@@ -129,6 +129,38 @@ void fkpt2_rsd_row(struct cmdline_data *cmd, struct global_data *gd, int index,
     row[3] = multipoles.P4;
 }
 
+void fkpt2_rsd_basis_row(struct cmdline_data *cmd, struct global_data *gd,
+                         int index, double row[25])
+{
+    /* Exact degree-two dependence on x=b1-2 and y=b2, with the declared
+     * local-Lagrangian bs2/b3nl relations. alpha4=ctilde=0; constant shot
+     * noise is added analytically after AP and window projection.
+     * EFT coordinates are alpha0/100 and alpha2/150. No kernels are rerun. */
+    const double points[8][4] = {
+        {2,0,0,0}, {1,0,0,0}, {3,0,0,0}, {2,1,0,0},
+        {2,-1,0,0}, {3,1,0,0}, {2,0,100,0}, {2,0,0,150}
+    };
+    double value[8][3];
+    for (int n=0; n<8; ++n) {
+        const double b1=points[n][0], b2=points[n][1];
+        global_rsdmultipoles p=pk_rsd_multipoles(cmd,gd,index,b1,b2,
+            -4*(b1-1)/7,32*(b1-1)/315,points[n][2],points[n][3],0,0,0,1,0);
+        value[n][0]=p.P0; value[n][1]=p.P2; value[n][2]=p.P4;
+    }
+    row[0]=kFArrays.kT[index];
+    for (int l=0; l<3; ++l) {
+        row[1+l]=value[0][l];
+        row[4+l]=(value[2][l]-value[1][l])/2;
+        row[7+l]=(value[3][l]-value[4][l])/2;
+        row[10+l]=(value[2][l]+value[1][l]-2*value[0][l])/2;
+        row[13+l]=value[5][l]-value[2][l]-value[3][l]+value[0][l];
+        row[16+l]=(value[3][l]+value[4][l]-2*value[0][l])/2;
+        row[19+l]=value[6][l]-value[0][l];
+        row[22+l]=value[7][l]-value[0][l];
+    }
+}
+
+
 local real pk_EFT_IR(struct cmdline_data* cmd, struct global_data* gd,
                      int i, real mu, real b1, real b2, real bs2, real b3nl,
                      real alpha0, real alpha2, real alpha4, real ctilde,

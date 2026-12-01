@@ -1,5 +1,16 @@
 # Gaussian Streaming Model
 
+**Citation:** this addon uses MGPT-derived CLPT machinery. Cite Aviles,
+Rodriguez-Meza, De-Santiago and Cervantes-Cota (2018),
+[JCAP 11 (2018) 013](https://doi.org/10.1088/1475-7516/2018/11/013),
+[arXiv:1809.07713](https://arxiv.org/abs/1809.07713).
+If your analysis also uses fkPT power spectra, cite
+[Rodriguez-Meza et al. (2024)](https://doi.org/10.1088/1475-7516/2024/03/049).
+See [the citation policy](references.rst) for the additional observable references.
+
+For repeated likelihood evaluations, the [neural-network emulator](fkpt2-emulator.md)
+provides native C inference, GSM training tools, and a cached Gaussian likelihood.
+
 Enable the addon for a run with `gsm=true`. GSM also computes CLPT using the
 selected gravity model and the same `clpt_b1`, `clpt_b2`, `clpt_bs2`, and
 `clpt_b01` biases and density counterterm `c1eft`.

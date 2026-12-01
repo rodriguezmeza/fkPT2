@@ -1,5 +1,13 @@
 # Real-space CLPT
 
+**Citation:** this addon uses MGPT-derived CLPT machinery. Cite Aviles,
+Rodriguez-Meza, De-Santiago and Cervantes-Cota (2018),
+[JCAP 11 (2018) 013](https://doi.org/10.1088/1475-7516/2018/11/013),
+[arXiv:1809.07713](https://arxiv.org/abs/1809.07713).
+If your analysis also uses fkPT power spectra, cite
+[Rodriguez-Meza et al. (2024)](https://doi.org/10.1088/1475-7516/2024/03/049).
+See [the citation policy](references.rst) for the additional observable references.
+
 Build fkPT2 normally and request CLPT for a run with `clpt=true`. The addon
 uses the selected gravity model and prepared linear spectrum at `zout`.
 

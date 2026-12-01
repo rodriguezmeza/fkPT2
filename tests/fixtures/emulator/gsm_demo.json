@@ -1,0 +1,15 @@
+{
+  "purpose": "Small end-to-end test; fixed cosmology and coarse numerical settings, not an observational model",
+  "parameters": {"clpt_b1": [0.5, 0.8]},
+  "spectrum": "tests/fkpt/Input/pkl_z05.dat",
+  "s_range": [45, 115],
+  "ns": 3,
+  "ells": [0, 2, 4],
+  "fixed": {
+    "zout": 0.5, "rmin": 45, "rmax": 115, "Nr": 3,
+    "Nk": 6, "nquadSteps": 64, "clpt_Nk": 60, "clpt_kmax": 12,
+    "NqperLogDecade": 90, "Nk_qFunctionsQuad": 280,
+    "clpt_b2": -0.35, "clpt_b01": 0.4,
+    "gsm_width": 35, "gsm_sizeyT": 160, "gsm_NGL": 16
+  }
+}

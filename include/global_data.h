@@ -85,6 +85,8 @@ struct global_data{
     struct fkpt2_gravity_hooks gravity;
     real *model_options;
     void *model_state;
+    const void *kernel_context; /* Private per-call ODE geometry, never shared. */
+    double *ode_scale_floor; /* Optional per-solve roundoff floor, indexed from one. */
     char model_comment[100];
 
     FILE *outlog;

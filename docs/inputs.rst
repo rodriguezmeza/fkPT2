@@ -43,3 +43,12 @@ constructs a no-wiggle spectrum for infrared resummation. The output
 ``linear.txt`` or ``result.linear`` records the prepared spectrum and
 growth factors. For a numerical convergence check, vary the spectrum
 sampling and the integration settings relevant to the observable.
+
+Internal spectrum sufficiency
+-----------------------------
+
+The native pipeline computes loop-corrected spectra from a linear input;
+it does not synthesize a new cosmological transfer function when ``Om`` or
+``h`` changes. Fixed-spectrum bias/EFT fits can reuse the input. Cosmology
+fits that change the transfer shape require matching regenerated spectra.
+See :doc:`internal_power` for the implementation, normalization and tests.

@@ -1,0 +1,72 @@
+name: Validate development checkout
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r docs/requirements.txt
+      - run: python -m sphinx -E -a -n -W --keep-going -b html docs docs/_build/html
+
+  openmp-and-analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_THREAD_LIMIT: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=1.26' 'scipy>=1.10' 'matplotlib>=3.7' 'Cython>=3' setuptools wheel
+      - name: Build the actual checkout with OpenMP
+        run: make -j2 OPENMPMACHINE=1 CC=gcc all fkpt2py
+      - name: Check threaded equality, worker errors and Python interfaces
+        run: make OPENMPMACHINE=1 CC=gcc test-openmp test-cython test-ai-tutor
+      - name: Check emulator, observation and inference contracts
+        run: python scripts/run_analysis_checks.py
+      - name: Exercise exact native nuisance basis
+        run: PYTHONPATH=python FKPT2_BASIS_NATIVE_TESTS=1 python tests/test_symmetron_basis.py
+      - name: Measure internal power and thread scaling
+        run: PYTHONPATH=python python scripts/audit_numerics.py --label github-linux-openmp --output audit-metrics.json --threads 1 2 4 --repeats 3
+      # Public workflow logs and the JSON contain no chats, credentials or survey downloads.
+      - name: Show numerical evidence
+        run: cat audit-metrics.json
+
+  candidate-package:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build twine 'Cython>=3' numpy setuptools wheel
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - run: python -m pip install --no-deps --force-reinstall dist/*.whl
+      - run: python tests/test_installed_wheel.py

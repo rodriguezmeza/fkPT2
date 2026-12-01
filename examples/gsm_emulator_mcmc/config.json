@@ -1,0 +1,30 @@
+{
+  "description": "Two-parameter GSM recovery at fixed cosmology; coarse quadratures for a runnable software example",
+  "design": {
+    "parameters": {"clpt_b1": [0.5, 0.8], "s2eft": [0.0, 8.0]},
+    "spectrum": "../../tests/fkpt/Input/pkl_z05.dat",
+    "s_range": [35.0, 115.0],
+    "ns": 5,
+    "ells": [0, 2, 4],
+    "fixed": {
+      "model": "LCDM", "zout": 0.5, "Om": 0.3, "h": 0.67,
+      "numberThreads": 1, "rmin": 35, "rmax": 115, "Nr": 3,
+      "Nk": 4, "nquadSteps": 32, "clpt_Nk": 32, "clpt_kmax": 12,
+      "NqperLogDecade": 50, "Nk_qFunctionsQuad": 160,
+      "clpt_b2": -0.35, "clpt_b01": 0.4,
+      "gsm_width": 35, "gsm_sizeyT": 80, "gsm_NGL": 12
+    }
+  },
+  "truth": {"clpt_b1": 0.65, "s2eft": 4.0},
+  "training": {
+    "samples": 192, "seed": 12345, "layers": [32, 32], "activation": "gated",
+    "epochs": 1500, "patience": 150, "batch_size": 32,
+    "learning_rates": [0.01, 0.003, 0.001]
+  },
+  "observation": {
+    "fractional_error": 0.015, "absolute_error_floor": 0.00001,
+    "correlation": 0.25, "add_noise": false, "seed": 30419
+  },
+  "mcmc": {"chains": 4, "steps": 800, "burn": 200, "seed": 20261126},
+  "benchmark": {"direct_evaluations": 12, "emulator_evaluations": 2000}
+}

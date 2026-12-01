@@ -1,5 +1,5 @@
-#ifndef FKPT2_IA_TUTOR_CLI_H
-#define FKPT2_IA_TUTOR_CLI_H
+#ifndef FKPT2_AI_TUTOR_CLI_H
+#define FKPT2_AI_TUTOR_CLI_H
 
 /* Standalone information mode: no solver allocation, input spectrum loading, shell,
  * Python embedding or additional native link dependency is required. */
@@ -21,7 +21,7 @@ static int fkpt2_tutor_token(const char *value)
     while (*value) {
         while (*value == ',' || *value == ' ' || *value == '\t') value++;
         size_t size = strcspn(value, ", \t");
-        if (size == 8 && (!strncmp(value, "IA-tutor", 8) || !strncmp(value, "ia-tutor", 8)))
+        if (size == 8 && (!strncmp(value, "AI-tutor", 8) || !strncmp(value, "ai-tutor", 8)))
             return 1;
         value += size;
     }
@@ -30,7 +30,7 @@ static int fkpt2_tutor_token(const char *value)
 
 static int fkpt2_tutor_resource(const char *root, char *script, size_t capacity)
 {
-    int n = snprintf(script, capacity, "%s/scripts/ia_tutor.py", root);
+    int n = snprintf(script, capacity, "%s/scripts/ai_tutor.py", root);
     return n >= 0 && (size_t)n < capacity && access(script, R_OK) == 0;
 }
 
@@ -66,14 +66,14 @@ static void fkpt2_tutor_executable(const char *argument, char *path)
 
 /* Return 1 when this invocation belongs to the tutor, with its exit status.
  * A successful exec never returns. Keep this before the scientific parser. */
-static int fkpt2_ia_tutor_cli(int argc, char **argv, int *status)
+static int fkpt2_ai_tutor_cli(int argc, char **argv, int *status)
 {
     int found = 0;
     for (int i=1; i<argc; i++)
         if (!strncmp(argv[i], "options=", 8) && fkpt2_tutor_token(argv[i]+8)) {
             found = i;
-            if (strcmp(argv[i]+8, "IA-tutor") && strcmp(argv[i]+8, "ia-tutor")) {
-                fprintf(stderr, "IA-tutor is a separate information mode; use fkpt2 options=IA-tutor alone, followed by tutor arguments.\n");
+            if (strcmp(argv[i]+8, "AI-tutor") && strcmp(argv[i]+8, "ai-tutor")) {
+                fprintf(stderr, "AI-tutor is a separate information mode; use fkpt2 options=AI-tutor alone, followed by tutor arguments.\n");
                 *status = 2; return 1;
             }
             break;
@@ -83,13 +83,13 @@ static int fkpt2_ia_tutor_cli(int argc, char **argv, int *status)
     for (int i=0; sizes[i]; i++) {
         const char *value = getenv(sizes[i]);
         if (value && strtol(value, NULL, 10) > 1) {
-            fprintf(stderr, "IA-tutor is a serial conversation; launch it outside mpiexec/srun.\n");
+            fprintf(stderr, "AI-tutor is a serial conversation; launch it outside mpiexec/srun.\n");
             *status = 2; return 1;
         }
     }
     if (getenv("SLURM_PROCID") && getenv("SLURM_NTASKS")
         && strtol(getenv("SLURM_NTASKS"), NULL, 10) > 1) {
-        fprintf(stderr, "IA-tutor needs one terminal, not multiple Slurm tasks.\n");
+        fprintf(stderr, "AI-tutor needs one terminal, not multiple Slurm tasks.\n");
         *status = 2; return 1;
     }
     char executable[PATH_MAX], root[PATH_MAX], script[PATH_MAX];
@@ -117,7 +117,7 @@ static int fkpt2_ia_tutor_cli(int argc, char **argv, int *status)
 #endif
     }
     if (!located) {
-        fprintf(stderr, "Cannot find scripts/ia_tutor.py. Set FKPT2_TUTOR_ROOT to the fkPT2 source directory.\n");
+        fprintf(stderr, "Cannot find scripts/ai_tutor.py. Set FKPT2_TUTOR_ROOT to the fkPT2 source directory.\n");
         *status = 2; return 1;
     }
     const char *python = getenv("FKPT2_TUTOR_PYTHON");
