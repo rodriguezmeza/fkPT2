@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python -m pip install 'numpy>=1.26' 'scipy>=1.10' 'matplotlib>=3.7' 'Cython>=3' setuptools wheel
+      - run: python -m pip install 'numpy>=1.26' 'scipy>=1.10' 'matplotlib>=3.7' 'Cython>=3' 'cobaya>=3.6.2,<3.7' 'h5py>=3.8' 'arviz>=0.20' setuptools wheel
       - name: Build the actual checkout with OpenMP
         run: make -j2 OPENMPMACHINE=1 CC=gcc all fkpt2py
       - name: Check threaded equality, worker errors and Python interfaces
